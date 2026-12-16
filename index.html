@@ -280,8 +280,6 @@ details.paste .ta{min-height:70px;margin-top:6px}
 .imptbl .sel{min-width:200px;padding:5px 10px;font-size:13.5px}
 @media (max-width:760px){ .svgrid{grid-template-columns:1fr} }
 .askmsg{white-space:pre-line;margin:2px 0 8px;font-size:15px;line-height:1.75}
-.lcode{font-family:ui-monospace,Consolas,monospace;font-size:14px;letter-spacing:2px;background:var(--pri-soft);color:var(--pri-ink);padding:3px 8px;border-radius:8px;margin-right:6px}
-.codecell{white-space:nowrap}
 body.busy{cursor:progress} body.busy .btn.pri{opacity:.55;pointer-events:none}
 .reccode{font-family:ui-monospace,Consolas,monospace;font-size:24px;letter-spacing:3px;text-align:center;background:var(--pri-soft);color:var(--pri-ink);padding:12px;border-radius:12px;margin:8px 0}
 .mbox h3{margin:0 0 4px;font-size:21px}
@@ -376,12 +374,6 @@ function bytes(s){
 }
 
 /* ---------- 데이터 ---------- */
-/** 학생 로그인 코드: 숫자 6자리 (선생님이 발급해 쪽지로 전달) */
-function genCode(){
-  let n;
-  try{ n = crypto.getRandomValues(new Uint32Array(1))[0]; }catch(e){ n = Math.floor(Math.random() * 4294967296); }
-  return String(n % 1000000).padStart(6, '0');
-}
 /** 선생님 비밀번호 복구 코드: XXXX-XXXX */
 function genRecovery(){
   const C = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = '';
@@ -390,7 +382,7 @@ function genRecovery(){
 }
 const normCode = s => String(s || '').toUpperCase().replace(/[\s-]/g, '');
 const MAX_FAILS = 5;
-const newStudent = (no, name) => ({ id:uid(), no:no||'', name:name||'', pw:genCode(), pwBy:'teacher', fails:0, locked:false, lastLogin:0, prevLogin:0, loginCount:0, comments:[] });
+const newStudent = (no, name) => ({ id:uid(), no:no||'', name:name||'', pw:'', pwBy:'student', pwVer:0, pwAt:0, fails:0, locked:false, lastLogin:0, prevLogin:0, loginCount:0, comments:[] });
 const newActivity = o => ({ id:uid(), name:'', area:'jayul', subjectId:'', period:'', memo:'', target:0, members:[], texts:{}, survey:null, responses:{}, ...o });
 
 function sampleData(){
@@ -438,8 +430,8 @@ function migrateV1(d){
 }
 /** 학년도: 3월에 시작 (1~2월은 지난 학년도) */
 function schoolYear(){ const d = new Date(); return String(d.getMonth() < 2 ? d.getFullYear() - 1 : d.getFullYear()); }
-const normStudent = s => ({ id:s.id || uid(), no:s.no || '', name:s.name || '', pw:s.pw || '',
-  pwBy:s.pwBy || (s.pw ? 'student' : 'teacher'), fails:s.fails || 0, locked:!!s.locked,
+const normStudent = s => ({ id:s.id || uid(), no:s.no || '', name:s.name || '',
+  pw:s.pwBy === 'teacher' ? '' : (s.pw || ''), pwBy:'student', pwVer:s.pwVer || 0, pwAt:s.pwAt || 0,  // 예전 '선생님 발급 코드'는 지움 fails:s.fails || 0, locked:!!s.locked,
   lastLogin:s.lastLogin || 0, prevLogin:s.prevLogin || 0, loginCount:s.loginCount || 0, comments:s.comments || [] });
 const normSurvey = (sv, area) => sv ? { open:!!sv.open, guide:String(sv.guide || ''), due:String(sv.due || ''),
   fields:(Array.isArray(sv.fields) && sv.fields.length ? sv.fields : defaultSurvey(area).fields).map(String),
@@ -498,7 +490,7 @@ async function call(fn, ...args){
   finally{ document.body.classList.remove('busy'); }
 }
 const ss = (k, v) => { try{ if (v === undefined) return sessionStorage.getItem(k); v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); }catch(e){} return null; };
-let PUB = { hasTeacher:false, title:'생활기록부', curYear:null, url:'', ready:!ONLINE, fail:false };
+let PUB = { hasTeacher:false, title:'생활기록부', curYear:null, ready:!ONLINE, fail:false };
 /** 로그인 전 빈 데이터 (온라인) */
 function blankData(){ const y = PUB.curYear || schoolYear();
   return normalize({ v:3, settings:{ title:PUB.title }, subjects:[], years:{ [y]:{ students:[], activities:[] } }, curYear:y }); }
@@ -561,6 +553,7 @@ function mergeStudentParts(loc, srv){
     ly.students.forEach(s => {
       const c = sst.get(s.id);
       if (c){
+        if ((c.pwVer || 0) > (s.pwVer || 0)){ s.pw = c.pw; s.pwBy = c.pwBy; s.pwVer = c.pwVer; s.pwAt = c.pwAt; ch = true; }
         const have = new Set(s.comments.map(x => x.id));
         (c.comments || []).forEach(x => { if (!have.has(x.id) && !tomb.has(x.id)){ s.comments.push(x); ch = true; } });
         if ((c.lastLogin || 0) > (s.lastLogin || 0)){ s.lastLogin = c.lastLogin; s.prevLogin = c.prevLogin; s.loginCount = c.loginCount; }
@@ -648,7 +641,7 @@ const ui = {
   cur:null, curAct:null, search:'', fbFilter:'open', landing:'choose', err:'',
   tFails:0, tLockUntil:0, showRec:false, pwForm:false,
   login:{ step:'id', no:'', err:'' }, me:null, preview:false, draft:null, sv:{}, imp:null,
-  token:null, stuToken:null, showCodes:false,
+  token:null, stuToken:null,
 };
 function setTeacherSession(on){ try{ on ? sessionStorage.setItem('sgb-teacher','1') : sessionStorage.removeItem('sgb-teacher'); }catch(e){} }
 try{ if (!ONLINE && sessionStorage.getItem('sgb-teacher') === '1' && S.settings.teacherPw) ui.mode = 'teacher'; }catch(e){}
@@ -673,7 +666,7 @@ function render(keep = true){
   const sl2 = $('.side .items'); if (sl2) sl2.scrollTop = slTop;
   window.scrollTo(0, keep ? y : 0);
   applySearch();
-  if (ui.mode !== 'teacher'){ const f = $('#tpwIn') || $('#recIn') || $('#tpwNew1') || $('#lgNo') || $('#lgPw'); if (f) f.focus(); }
+  if (ui.mode !== 'teacher'){ const f = $('#tpwIn') || $('#recIn') || $('#tpwNew1') || $('#lgNo') || $('#lgPw') || $('#lgName'); if (f) f.focus(); }
 }
 function autosize(t){ t.style.height = 'auto'; t.style.height = Math.max(t.scrollHeight + 2, t.classList.contains('small') ? 58 : 90) + 'px'; }
 
@@ -973,42 +966,16 @@ function rosterHTML(){
     <td class="faint">${i+1}</td>
     <td><input class="cell" data-field="no" data-id="${s.id}" value="${esc(s.no)}" placeholder="학번"></td>
     <td><input class="cell" data-field="name" data-id="${s.id}" value="${esc(s.name)}" placeholder="이름"></td>
-    <td class="codecell">${!s.pw ? '<span class="faint small">미발급</span>' : s.pwBy === 'student' ? '<span class="faint small">학생이 정한 비밀번호</span>'
-      : `<code class="lcode">${ui.showCodes ? esc(s.pw) : '••••••'}</code>`}
-      <button class="btn xs ghost" data-act="reissue" data-id="${s.id}">${s.pw ? '재발급' : '발급'}</button></td>
+    <td style="white-space:nowrap">${s.pw ? `<span class="small" style="color:var(--pri)">✓ 설정됨${s.pwAt ? ' · ' + fmtTime(s.pwAt) : ''}</span> <button class="btn xs ghost" data-act="resetPw" data-id="${s.id}">초기화</button>`
+      : '<span class="faint small">아직 안 정함</span>'}</td>
     <td title="${esc(acts.map(a => a.name).join(', '))}">${acts.length ? `<button class="link" data-act="gotoSt" data-id="${s.id}">${acts.length}개</button>` : '<span class="faint">-</span>'}</td>
     <td>${openCount(s) ? `<span class="dotbadge">${openCount(s)}</span>` : '<span class="faint">-</span>'}</td>
     <td class="r"><button class="btn sm ghost danger" data-act="delSt" data-id="${s.id}">삭제</button></td></tr>`; }).join('');
-  const noCode = S.students.filter(s => !s.pw).length;
-  return `<div class="viewhead"><div><h2>학생 명렬표${yearPill()}</h2><p class="hint">칸을 눌러 바로 고칠 수 있어요. 학생은 <b>학번 + 로그인 코드</b>로 들어와요. 코드는 선생님만 알 수 있어서 친구 행세를 할 수 없어요.<br>코드를 잃어버린 학생은 <b>재발급</b>한 뒤 새 코드를 알려 주세요.</p></div>
+  const noPw = S.students.filter(s => !s.pw).length;
+  return `<div class="viewhead"><div><h2>학생 명렬표${yearPill()}</h2><p class="hint">칸을 눌러 바로 고칠 수 있어요. 학생은 처음 들어올 때 <b>이름을 확인하고 비밀번호를 직접 정해요</b>.<br>비밀번호를 잊었거나, 본인이 정하지 않았는데 설정돼 있다고 하면 <b>초기화</b>해 주세요.${S.students.length ? ` <span class="faint">(아직 안 정한 학생 ${noPw}명)</span>` : ''}</p></div>
     <div class="acts"><button class="btn" data-act="sortSt">학번순 정렬</button><button class="btn" data-act="bulk">📋 엑셀에서 붙여넣기</button><button class="btn pri" data-act="addSt">+ 학생 추가</button></div></div>
-    <div class="acts" style="margin:-4px 0 14px"><button class="btn sm" data-act="slips">🎫 로그인 코드 쪽지</button>
-      <button class="btn sm ghost" data-act="toggleCodes">${ui.showCodes ? '🙈 코드 가리기' : '👁️ 코드 보기'}</button>
-      ${noCode ? `<button class="btn sm pri" data-act="issueAll">코드 없는 학생 ${noCode}명 발급</button>` : ''}</div>
-    <div class="card tblwrap"><table class="tbl"><thead><tr><th>#</th><th>학번</th><th>이름</th><th>로그인 코드</th><th>참여 활동</th><th>피드백</th><th></th></tr></thead>
+    <div class="card tblwrap"><table class="tbl"><thead><tr><th>#</th><th>학번</th><th>이름</th><th>비밀번호</th><th>참여 활동</th><th>피드백</th><th></th></tr></thead>
     <tbody>${rows || `<tr><td colspan="7" class="c faint">학생이 없어요. 추가하거나 엑셀에서 붙여넣어 보세요.</td></tr>`}</tbody></table></div>`;
-}
-/** 로그인 코드 쪽지 (인쇄용 파일 / 표 복사) */
-function openSlips(){
-  const withCode = S.students.filter(s => s.pw && s.pwBy !== 'student'), own = S.students.filter(s => s.pw && s.pwBy === 'student').length;
-  modal(`<h3>🎫 로그인 코드 쪽지</h3>
-    <p class="hint">학생에게 나눠 줄 쪽지예요. <b>인쇄용 파일</b>로 저장해 인쇄한 뒤 잘라서 나눠 주거나, <b>표로 복사</b>해 엑셀에 붙여넣을 수 있어요.</p>
-    <div class="field"><label class="flabel" for="slipUrl">학생 접속 주소 <span class="faint small">(쪽지에 함께 인쇄돼요)</span></label>
-      <input class="inp" id="slipUrl" value="${esc(S.settings.siteUrl || PUB.url || '')}" placeholder="https://script.google.com/macros/s/…/exec"></div>
-    <p class="hint small">쪽지 ${withCode.length}장${own ? ` · 학생이 직접 정한 비밀번호 ${own}명은 쪽지에 나오지 않아요` : ''}</p>
-    <div class="row-r"><button class="btn ghost" data-act="closeModal">닫기</button><button class="btn" data-act="slipCopy">📋 표로 복사</button><button class="btn pri" data-act="slipSave">🖨️ 인쇄용 파일 저장</button></div>`);
-}
-function slipsDoc(list, url){
-  const cell = s => `<div class="s"><div class="t">🌿 내 생활기록부 로그인</div><div class="n">${esc(s.no)} ${esc(s.name)}</div>
-    <div class="c"><span>로그인 코드</span><b>${esc(s.pw)}</b></div>${url ? `<div class="u">${esc(url)}</div>` : ''}<div class="w">코드는 친구에게 보여 주지 마세요</div></div>`;
-  return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>로그인 코드 쪽지</title><style>
-    body{font-family:'Malgun Gothic',sans-serif;margin:0;padding:10mm;color:#333}
-    .g{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
-    .s{border:1px dashed #aaa;padding:10px 12px;break-inside:avoid;min-height:38mm;box-sizing:border-box}
-    .t{font-size:11px;color:#3f9c84;font-weight:700}.n{font-size:16px;font-weight:700;margin:6px 0}
-    .c{display:flex;align-items:baseline;gap:8px}.c span{font-size:11px;color:#777}.c b{font-size:24px;letter-spacing:3px;font-family:Consolas,monospace}
-    .u{font-size:9px;color:#555;word-break:break-all;margin-top:6px}.w{font-size:9.5px;color:#999;margin-top:4px}
-    @media print{body{padding:6mm}}</style></head><body><div class="g">${list.map(cell).join('')}</div></body></html>`;
 }
 function openBulk(){
   modal(`<h3>엑셀에서 붙여넣기</h3>
@@ -1025,7 +992,7 @@ function surveyHTML(){
   const list = S.activities.filter(a => a.survey), can = S.activities.filter(a => !a.survey);
   const head = `<div class="viewhead"><div><h2>수요조사${yearPill()}</h2><p class="hint">학생이 생기부에 넣고 싶은 활동을 직접 적어 내요. 응답은 <b>작성 화면의 각 학생 기록 칸 바로 위</b>에 자동으로 붙어요.</p></div>
     ${can.length ? '<button class="btn pri" data-act="svNew">+ 수요조사 만들기</button>' : ''}</div>
-    ${ONLINE ? `<div class="rule" style="margin:0 0 16px">📱 학생은 <b>각자 휴대폰</b>으로 이 사이트에 들어와 <b>학번 + 로그인 코드</b>로 로그인한 뒤 바로 작성해요.
+    ${ONLINE ? `<div class="rule" style="margin:0 0 16px">📱 학생은 <b>각자 휴대폰</b>으로 이 사이트에 들어와 <b>학번 + 비밀번호</b>로 로그인한 뒤 바로 작성해요.
       제출한 응답은 이 화면과 작성 화면에 자동으로 들어와요 (1분마다 새로 불러오기 · 바로 보려면 위쪽 🔄).<br>
       <span class="faint">구글 설문으로 받은 응답도 📋 응답 붙여넣기로 넣을 수 있어요.</span></div>`
     : `<div class="rule" style="margin:0 0 16px">📱 <b>응답 받는 방법</b><br>
@@ -1132,7 +1099,7 @@ function openYearModal(){
       <label class="radio"><input type="radio" name="nyRoster" value="promote"><span>학년 올려서 가져오기 <span class="faint small">— 학번 맨 앞자리 +1, 3학년은 제외 (반·번호가 바뀌면 명렬표에서 고쳐 주세요)</span></span></label>
       <label class="radio"><input type="radio" name="nyRoster" value="same"><span>학번 그대로 가져오기</span></label></div>
     <div class="field"><label class="radio"><input type="checkbox" id="nyActs" checked><span><b>활동 틀 가져오기</b> <span class="faint small">— 활동 이름·기재 영역·과목·메모·목표 byte만 복사 (참여 학생·기록·기간은 제외)</span></span></label></div>
-    <p class="hint small">새 학년도 학생에게는 로그인 코드가 새로 발급돼요. (명렬표 → 🎫 로그인 코드 쪽지)</p>
+    <p class="hint small">새 학년도에는 학생이 비밀번호를 새로 정해요.</p>
     <div class="row-r" style="margin-top:18px"><button class="btn ghost" data-act="closeModal">취소</button><button class="btn pri" data-act="createYear">만들기</button></div>`);
   $('#nyYear').focus();
 }
@@ -1227,9 +1194,15 @@ function studentLoginHTML(){
   if (L.step === 'id') body = `<p class="hint">학번을 입력해 주세요.</p>
       <input class="inp" id="lgNo" inputmode="numeric" placeholder="예: 10101" value="${esc(L.no)}" autocomplete="off">
       ${L.err ? `<p class="err">${esc(L.err)}</p>` : ''}<button class="btn pri full" data-act="lgId">다음</button>`;
-  else body = `<p class="hint"><b>${esc(L.no)}</b> 학생, 선생님께 받은 <b>로그인 코드</b>를 입력해 주세요.</p>
-      <input class="inp" type="password" id="lgPw" placeholder="로그인 코드 (숫자 6자리)" autocomplete="off">
+  else if (L.step === 'pw') body = `<p class="hint"><b>${esc(L.no)}</b> 학생, 내가 정한 <b>비밀번호</b>를 입력해 주세요.<br><span class="small faint">잊었거나 직접 정한 적이 없다면 선생님께 말씀해 주세요.</span></p>
+      <input class="inp" type="password" id="lgPw" placeholder="비밀번호" autocomplete="current-password">
       ${L.err ? `<p class="err">${esc(L.err)}</p>` : ''}<button class="btn pri full" data-act="lgPw">내 생기부 보기</button>
+      <button class="link" data-act="lgBack">← 학번 다시 입력</button>`;
+  else body = `<p class="hint"><b>${esc(L.no)}</b> 학생, 처음 오셨네요! <b>이름</b>을 확인하고 앞으로 쓸 <b>비밀번호</b>를 정해 주세요. (4자 이상)</p>
+      <input class="inp" id="lgName" placeholder="이름" autocomplete="off">
+      <input class="inp" type="password" id="lgNew1" placeholder="새 비밀번호" autocomplete="new-password">
+      <input class="inp" type="password" id="lgNew2" placeholder="새 비밀번호 한 번 더" autocomplete="new-password">
+      ${L.err ? `<p class="err">${esc(L.err)}</p>` : ''}<button class="btn pri full" data-act="lgSet">비밀번호 정하고 들어가기</button>
       <button class="link" data-act="lgBack">← 학번 다시 입력</button>`;
   return `<div class="landing"><div class="card lcard"><div class="logo blue">🎒</div><h1>내 생활기록부</h1><p class="sub">${esc(dispTitle())}</p>
     <div class="form">${body}</div><button class="link muted" data-act="logout">처음 화면으로</button></div></div>`;
@@ -1589,17 +1562,9 @@ const A = {
     removeStudentEverywhere(s.id); S.students = S.students.filter(x => x !== s); if (ui.cur === s.id) ui.cur = null; save(); render(); },
   sortSt: () => { S.students.sort((a, b) => a.no.localeCompare(b.no, 'ko', { numeric:true })); save(); render(); toast('학번순으로 정렬했어요'); },
   bulk: () => openBulk(),
-  toggleCodes: () => { ui.showCodes = !ui.showCodes; render(); },
-  reissue: async b => { const s = stu(b.dataset.id); if (!s) return;
-    if (s.pw && !await ask(`${s.no} ${s.name} 학생의 로그인 코드를 새로 발급할까요?\n예전 ${s.pwBy === 'student' ? '비밀번호' : '코드'}로는 더 이상 들어올 수 없어요.`, '새로 발급')) return;
-    s.pw = genCode(); s.pwBy = 'teacher'; save(); render(); toast(`새 코드: ${s.pw} — 학생에게 알려 주세요`); },
-  issueAll: () => { let n = 0; S.students.forEach(s => { if (!s.pw){ s.pw = genCode(); s.pwBy = 'teacher'; n++; } }); save(); render(); toast(`${n}명에게 로그인 코드를 발급했어요`); },
-  slips: () => openSlips(),
-  slipCopy: () => { const L = S.students.filter(s => s.pw && s.pwBy !== 'student'); if (!L.length) return toast('코드가 있는 학생이 없어요');
-    copyText(['학번\t이름\t로그인 코드', ...L.map(s => `${s.no}\t${s.name}\t${s.pw}`)].join('\n'), '표로 복사했어요. 엑셀에 붙여넣으세요 📋'); },
-  slipSave: () => { const L = S.students.filter(s => s.pw && s.pwBy !== 'student'); if (!L.length) return toast('코드가 있는 학생이 없어요');
-    const url = ($('#slipUrl').value || '').trim();
-    download(`${S.curYear}학년도_로그인코드쪽지_${stamp()}.html`, new Blob([slipsDoc(L, url)], { type:'text/html' }), '쪽지 파일을 저장했어요. 열어서 인쇄하세요 🖨️'); },
+  resetPw: async b => { const s = stu(b.dataset.id); if (!s) return;
+    if (!await ask(`${s.no} ${s.name} 학생의 비밀번호를 초기화할까요?\n학생이 다음에 들어올 때 새로 정하게 돼요.`, '초기화')) return;
+    s.pw = ''; s.pwVer = (s.pwVer || 0) + 1; s.pwAt = 0; save(); render(); toast('비밀번호를 초기화했어요'); },
   applyBulk: async b => {
     const rows = [];
     $('#bulkTa').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(l => {
@@ -1643,27 +1608,44 @@ const A = {
   },
 
   /* 학생 */
-  lgId: () => {
-    const no = $('#lgNo').value.trim(); ui.login.no = no;
-    const st = ONLINE ? null : S.students.find(s => s.no === no);
-    if (!no) ui.login.err = '학번을 입력해 주세요.';
-    else if (!ONLINE && !st) ui.login.err = '명렬표에 없는 학번이에요. 선생님께 확인해 주세요.';
-    else if (!ONLINE && !st.pw) ui.login.err = '아직 로그인 코드가 발급되지 않았어요. 선생님께 받아 주세요.';
-    else { ui.login.err = ''; ui.login.step = 'pw'; }
+  lgId: async () => {
+    const no = $('#lgNo').value.trim(); ui.login.no = no; ui.login.err = '';
+    if (!no){ ui.login.err = '학번을 입력해 주세요.'; return render(); }
+    if (ONLINE){
+      const r = await call('studentStart', no);
+      if (!r.ok) ui.login.err = r.err; else ui.login.step = r.step;
+      return render();
+    }
+    const st = S.students.find(s => s.no === no);
+    if (!st) ui.login.err = '명렬표에 없는 학번이에요. 선생님께 확인해 주세요.';
+    else ui.login.step = st.pw ? 'pw' : 'set';
     render();
   },
   lgPw: async () => {
     const v = $('#lgPw').value;
-    if (!v.trim()){ ui.login.err = '로그인 코드를 입력해 주세요.'; return render(); }
+    if (!v){ ui.login.err = '비밀번호를 입력해 주세요.'; return render(); }
     if (ONLINE){
       const r = await call('studentLogin', ui.login.no, v);
       if (!r.ok){ ui.login.err = r.err; return render(); }
       ui.stuToken = r.token; ss('sgb-stoken', r.token); applyStuView(r); resetLogin(); render(false); return;
     }
     const st = S.students.find(s => s.no === ui.login.no);
-    const ok = st && st.pw && (st.pwBy === 'student' ? v === st.pw : normCode(v) === normCode(st.pw));
-    if (ok){ ui.me = st.id; st.prevLogin = st.lastLogin; st.lastLogin = Date.now(); st.loginCount++; writeNow(); resetLogin(); render(false); }
-    else { ui.login.err = '로그인 코드가 맞지 않아요. 잊어버렸다면 선생님께 다시 받아 주세요.'; render(); }
+    if (st && st.pw && v === st.pw){ ui.me = st.id; st.prevLogin = st.lastLogin; st.lastLogin = Date.now(); st.loginCount++; writeNow(); resetLogin(); render(false); }
+    else { ui.login.err = '비밀번호가 맞지 않아요. 잊어버렸다면 선생님께 초기화를 부탁하세요.'; render(); }
+  },
+  lgSet: async () => {
+    const nm = $('#lgName').value.trim(), p1 = $('#lgNew1').value, p2 = $('#lgNew2').value;
+    ui.login.err = !nm ? '이름을 입력해 주세요.' : p1.length < 4 ? '비밀번호는 4자 이상으로 정해 주세요.' : p1 !== p2 ? '두 비밀번호가 서로 달라요.' : '';
+    if (ui.login.err) return render();
+    const done = () => { resetLogin(); render(false); toast('비밀번호를 설정했어요! 잊지 마세요 🔑'); };
+    if (ONLINE){
+      const r = await call('studentRegister', ui.login.no, nm, p1);
+      if (!r.ok){ ui.login.err = r.err; return render(); }
+      ui.stuToken = r.token; ss('sgb-stoken', r.token); applyStuView(r); return done();
+    }
+    const st = S.students.find(s => s.no === ui.login.no); if (!st || st.pw) return;
+    if (nm.replace(/\s/g, '') !== st.name.replace(/\s|\(예시\)/g, '')){ ui.login.err = '이름이 명렬표와 달라요. 다시 확인해 주세요.'; return render(); }
+    st.pw = p1; st.pwVer++; st.pwAt = Date.now(); writeNow(); ui.me = st.id; done();
   },
   lgBack: () => { ui.login.step = 'id'; ui.login.err = ''; render(); },
   cmtOn: b => { $('#cmtSec').value = b.dataset.k; $('#cmtForm').scrollIntoView({ behavior:'smooth', block:'start' }); setTimeout(() => $('#cmtText').focus({ preventScroll:true }), 350); },
@@ -1702,7 +1684,6 @@ document.addEventListener('input', e => {
   else if (t.id === 'dSearch'){ ui.draft.q = t.value; applyMemSearch(); }
   else if (t.id === 'impTa'){ ui.imp.raw = t.value; renderImpPrev(); }
   else if (t.dataset.sv){ const k = ui.me + '|' + t.dataset.sv; if (ui.sv[k] && ui.sv[k][t.dataset.e]) ui.sv[k][t.dataset.e][t.dataset.f] = t.value; autosize(t); }
-  else if (t.id === 'slipUrl'){ S.settings.siteUrl = t.value.trim(); save(); }
   else if (t.dataset.field){ const s = stu(t.dataset.id); if (s){ s[t.dataset.field] = t.value; save(); } }
   else if (t.dataset.subj){ const s = subj(t.dataset.subj); if (s){ s.name = t.value; save(); } }
   else if (t.dataset.limit){ const k = t.dataset.limit; S.settings.limits[k] = Math.max(0, parseInt(t.value, 10) || 0);
@@ -1740,7 +1721,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && ask._done) return ask._done(false);
   if (e.key === 'Escape' && $('#modal').innerHTML) return closeModal();
   if (e.key !== 'Enter' || e.isComposing) return;
-  const map = { tpwIn:'teacherIn', tpwNew2:ui.landing === 'recover' ? 'tRecover' : 'tSetup', lgNo:'lgId', lgPw:'lgPw', reIn:'relogin', newSub:'addSub', tpw2:'setTpw', dNewSubj:'dAddSubj', dName:'saveAct' };
+  const map = { tpwIn:'teacherIn', tpwNew2:ui.landing === 'recover' ? 'tRecover' : 'tSetup', lgNo:'lgId', lgPw:'lgPw', lgNew2:'lgSet', reIn:'relogin', newSub:'addSub', tpw2:'setTpw', dNewSubj:'dAddSubj', dName:'saveAct' };
   const act = map[e.target.id]; if (act){ e.preventDefault(); A[act]($(`[data-act="${act}"]`) || e.target, e); }
 });
 // 다른 탭에서 바뀐 내용 반영 (예: 같은 PC에서 학생 화면 탭과 선생님 탭을 함께 열었을 때)
@@ -1760,7 +1741,6 @@ async function boot(){
     const info = await gs('getPublic');
     if (!info || info.err) throw new Error();
     PUB = { ...PUB, ...info, ready:true, fail:false };
-    if (!GAS) PUB.url = location.href.split(/[?#]/)[0];  // 코드 쪽지에 인쇄할 주소
     S = blankData();
     const tk = ss('sgb-token'), sk = ss('sgb-stoken');
     if (tk){ // 새로고침해도 선생님 로그인 유지
