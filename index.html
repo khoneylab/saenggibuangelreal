@@ -42,6 +42,7 @@ input,textarea,select{font-family:inherit;font-size:15px;color:var(--ink)}
 .btn.xs{padding:1px 7px;font-size:12px;border-radius:7px}
 .btn.danger{color:var(--bad)}
 .btn.full{width:100%;padding:11px;font-size:15px}
+a.btn{display:block;text-align:center;text-decoration:none}
 .link{border:0;background:none;color:var(--pri-ink);padding:0;text-decoration:underline;text-underline-offset:3px;font-size:inherit}
 .link.danger{color:var(--bad)}
 .link.muted{color:var(--faint);margin-top:16px}
@@ -248,7 +249,40 @@ details.paste .ta{min-height:70px;margin-top:6px}
 .mbox{width:100%;max-width:520px;padding:22px;max-height:calc(100vh - 32px);overflow:auto}
 .mbox.wide{max-width:760px}
 .overlay.top{z-index:60}
+
+/* ---------- 수요조사 ---------- */
+.dotbadge.blue{background:var(--blue)}
+.rs{font-size:11.5px;padding:1px 8px;border-radius:99px;background:var(--line2);color:var(--sub);white-space:nowrap}
+.rs.new,.rs.open{background:var(--blue-soft);color:#3a5fb0}
+.rs.edited{background:var(--warn-soft);color:#b9761a}
+.rs.done{background:var(--pri-soft);color:var(--pri-ink)}
+.resp{background:#f7f9ff;border:1px solid #e1e8fb;border-radius:12px;padding:8px 12px;margin-bottom:8px;font-size:14px}
+.resp.none{background:transparent;border-style:dashed;color:var(--faint);font-size:12.5px;padding:5px 10px}
+.resp summary{cursor:pointer}
+.resp-list{margin:8px 0 0;padding-left:22px}
+.resp-list li+li{margin-top:8px}
+.resp-list .fl{display:inline-block;font-size:11.5px;color:#4d6bb3;background:#e8eefc;border-radius:6px;padding:0 6px;margin-right:4px}
+.svline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--sub);padding-top:10px;border-top:1px dashed var(--line)}
+.svline .tools{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+.svbar{display:flex;height:8px;border-radius:99px;background:#eaf0ee;overflow:hidden;margin:10px 0 6px}
+.svbar i.d{background:var(--pri)} .svbar i.n{background:var(--blue)}
+.svgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px;align-items:start}
+.namechips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.namechips span{font-size:12px;background:var(--line2);border-radius:99px;padding:1px 8px;color:var(--sub)}
+.survey{border-top:4px solid var(--blue);margin-bottom:14px}
+.entry{border:1px solid var(--line);border-radius:12px;padding:10px 14px 12px;margin-top:10px;background:#fcfdfd}
+.entry-h{display:flex;justify-content:space-between;align-items:center;font-family:'Jua'}
+.entry label{display:block;font-size:13px;color:var(--sub);margin:8px 0 4px}
+.svbox{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:#fbfcff}
+.svbox summary{cursor:pointer;font-family:'Jua';font-size:15px}
+.imptbl{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+.imptbl td{padding:4px 6px;border-bottom:1px solid var(--line2)}
+.imptbl .sel{min-width:200px;padding:5px 10px;font-size:13.5px}
+@media (max-width:760px){ .svgrid{grid-template-columns:1fr} }
 .askmsg{white-space:pre-line;margin:2px 0 8px;font-size:15px;line-height:1.75}
+.lcode{font-family:ui-monospace,Consolas,monospace;font-size:14px;letter-spacing:2px;background:var(--pri-soft);color:var(--pri-ink);padding:3px 8px;border-radius:8px;margin-right:6px}
+.codecell{white-space:nowrap}
+body.busy{cursor:progress} body.busy .btn.pri{opacity:.55;pointer-events:none}
 .reccode{font-family:ui-monospace,Consolas,monospace;font-size:24px;letter-spacing:3px;text-align:center;background:var(--pri-soft);color:var(--pri-ink);padding:12px;border-radius:12px;margin:8px 0}
 .mbox h3{margin:0 0 4px;font-size:21px}
 #bulkTa{margin-top:12px;min-height:200px;font-size:14px}
@@ -284,13 +318,15 @@ details.paste .ta{min-height:70px;margin-top:6px}
 <div id="confirm"></div>
 <div id="toast"></div>
 
+<script src="config.js"></script>
 <script>
 /* =====================================================
    생기부 도우미 — 초안 v0.2 (활동 중심)
    · 활동마다 기재 영역(자율/동아리/진로/교과세특 …)을 지정
    · 학생은 여러 활동에 중복 참여 가능
    · 같은 영역의 활동 기록은 순서대로 이어 붙여 영역 합계 바이트 계산
-   · 데이터는 이 브라우저(localStorage)에 저장
+   · 데이터: 그냥 열면 이 브라우저(localStorage)에 저장,
+     구글 Apps Script로 배포하면 구글 시트에 저장 (학생이 각자 휴대폰으로 접속)
    ===================================================== */
 const LS_KEY = 'sgb-helper-v1';
 const LEAF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-8 5-13.5 14-14-.5 9-6 14-14 14z"/><path d="M5 19l7.5-7.5"/></svg>';
@@ -305,6 +341,19 @@ const AREAS = [
 ];
 const DEFAULT_LIMITS = { jayul:1500, club:1500, jinro:2100, subject:1500, personal:1500, behavior:900 };
 const PRESETS = ['심화탐구 프로젝트','과학실험캠프','과학의 날 행사','과학 독서 토론','탐구 발표대회','교과 수업 활동','R&E 연구'];
+/* 수요조사 기본 질문 (활동 설정에서 바꿀 수 있음) */
+const DEFAULT_FIELDS = {
+  club:    ['활동 주제·제목', '내가 맡은 역할과 구체적인 활동 내용', '배우고 느낀 점 · 더 해 보고 싶은 것'],
+  subject: ['활동 이름 (수행평가·탐구·발표 등)', '구체적인 내용과 과정', '알게 된 점 · 더 탐구한 점'],
+  default: ['활동 내용', '내가 한 일', '배우고 느낀 점'],
+};
+const DEFAULT_GUIDE = {
+  club:    '올해 동아리에서 한 활동 중 생활기록부에 넣고 싶은 활동을 적어 주세요. 언제, 무엇을, 어떻게 했는지 구체적으로 쓸수록 좋아요.',
+  subject: '이 과목 수업에서 한 활동(수행평가, 탐구, 발표, 실험 등) 중 세특에 넣고 싶은 활동을 적어 주세요. 구체적으로 쓸수록 좋아요.',
+  default: '생활기록부에 넣고 싶은 활동을 구체적으로 적어 주세요.',
+};
+const defaultSurvey = area => ({ open:true, guide:DEFAULT_GUIDE[area] || DEFAULT_GUIDE.default, fields:[...(DEFAULT_FIELDS[area] || DEFAULT_FIELDS.default)], due:'', maxEntries:3 });
+const RESP_LABEL = { none:'미응답', new:'새 응답', edited:'수정됨', done:'반영 완료' };
 const JOINERS = { space:{ v:' ', label:'띄어쓰기 한 칸' }, newline:{ v:'\n', label:'줄바꿈' }, none:{ v:'', label:'바로 이어 붙이기' } };
 
 /* ---------- 유틸 ---------- */
@@ -341,13 +390,12 @@ function genRecovery(){
 }
 const normCode = s => String(s || '').toUpperCase().replace(/[\s-]/g, '');
 const MAX_FAILS = 5;
-const newStudent = (no, name) => ({ id:uid(), no:no||'', name:name||'', pw:'', pwBy:'student', fails:0, locked:false, lastLogin:0, prevLogin:0, loginCount:0, comments:[] });
-const newActivity = o => ({ id:uid(), name:'', area:'jayul', subjectId:'', period:'', memo:'', target:0, members:[], texts:{}, ...o });
+const newStudent = (no, name) => ({ id:uid(), no:no||'', name:name||'', pw:genCode(), pwBy:'teacher', fails:0, locked:false, lastLogin:0, prevLogin:0, loginCount:0, comments:[] });
+const newActivity = o => ({ id:uid(), name:'', area:'jayul', subjectId:'', period:'', memo:'', target:0, members:[], texts:{}, survey:null, responses:{}, ...o });
 
 function sampleData(){
   const bio = { id:uid(), name:'생명과학Ⅰ' }, sci = { id:uid(), name:'통합과학' };
   const st = [['10101','김가온'],['10102','이나래'],['10103','박다온'],['10104','최라온'],['10105','정마루']].map(([n,m]) => newStudent(n, m + ' (예시)'));
-  st[0].pw = '1234';
   const [a,b,c,d,e] = st.map(s => s.id);
   const deep = newActivity({ name:'심화탐구 프로젝트', area:'jinro', period:'2026.4 ~ 2026.11', target:600, members:[a,b,c],
     memo:'주제 선정 → 실험 설계 → 중간 발표 → 결과 보고서 제출',
@@ -356,7 +404,8 @@ function sampleData(){
   const camp = newActivity({ name:'과학실험캠프', area:'jayul', period:'2026.7.21 ~ 7.22', members:[a,c,d],
     memo:'1일차: DNA 추출 실험 / 2일차: 효모 발효 실험',
     texts:{ [a]:'과학실험캠프에 참여하여 브로콜리에서 DNA를 추출하는 실험을 수행하고, 각 단계에서 사용한 시약의 역할을 친구들에게 설명함.' } });
-  const club = newActivity({ name:'생명과학 탐구 동아리', area:'club', members:[a,e] });
+  const club = newActivity({ name:'생명과학 탐구 동아리', area:'club', members:[a,e], survey:{ ...defaultSurvey('club'), due:'12월 20일까지' },
+    responses:{ [a]:{ entries:[['효소 활성 실험', '온도에 따른 카탈레이스 활성을 비교하는 실험을 설계하고 결과를 그래프로 정리해 발표함', '변인 통제가 왜 중요한지 알게 되었고 pH 조건도 실험해 보고 싶음']], time:Date.now()-3600000, src:'app', reflected:0 } } });
   const cls = newActivity({ name:'생명과학Ⅰ 수업', area:'subject', subjectId:bio.id, members:[a,b,c,d,e],
     texts:{ [a]:'세포 호흡과 광합성 단원에서 두 과정의 에너지 전환을 비교하는 개념도를 스스로 작성하여 설명함.' } });
   st[0].comments.push({ id:uid(), sec:'act:' + camp.id, text:'캠프 2일차에 했던 효모 발효 실험 내용도 추가해 주실 수 있을까요?', time:Date.now()-86400000, reply:'', replyTime:0, done:false });
@@ -392,7 +441,11 @@ function schoolYear(){ const d = new Date(); return String(d.getMonth() < 2 ? d.
 const normStudent = s => ({ id:s.id || uid(), no:s.no || '', name:s.name || '', pw:s.pw || '',
   pwBy:s.pwBy || (s.pw ? 'student' : 'teacher'), fails:s.fails || 0, locked:!!s.locked,
   lastLogin:s.lastLogin || 0, prevLogin:s.prevLogin || 0, loginCount:s.loginCount || 0, comments:s.comments || [] });
-const normAct = a => newActivity({ ...a, members:[...(a.members || [])], texts:{ ...(a.texts || {}) }, target:Number(a.target) || 0 });
+const normSurvey = (sv, area) => sv ? { open:!!sv.open, guide:String(sv.guide || ''), due:String(sv.due || ''),
+  fields:(Array.isArray(sv.fields) && sv.fields.length ? sv.fields : defaultSurvey(area).fields).map(String),
+  maxEntries:Math.min(10, Math.max(1, parseInt(sv.maxEntries, 10) || 3)) } : null;
+const normAct = a => newActivity({ ...a, members:[...(a.members || [])], texts:{ ...(a.texts || {}) }, target:Number(a.target) || 0,
+  survey:normSurvey(a.survey, a.area), responses:{ ...(a.responses || {}) } });
 /** S.students / S.activities 는 지금 고른 학년도의 데이터를 가리킴 (저장 파일에는 years 안에만 들어감) */
 function bindYear(d){
   ['students','activities'].forEach(k => Object.defineProperty(d, k, { configurable:true, enumerable:false,
@@ -424,7 +477,33 @@ function normalize(d){
   if (!d.years[d.curYear]) d.curYear = Object.keys(d.years).sort().pop();
   return bindYear(d);
 }
+/* ---------- 온라인 모드 ----------
+   ① 구글 Apps Script 웹 앱으로 열었을 때 (GAS)
+   ② GitHub Pages 등에서 열고 config.js 에 웹 앱 주소(SGB_API)를 적었을 때 */
+const GAS = !!(window.google && google.script && google.script.run);
+const API_URL = String(window.SGB_API || '').trim();
+const API_OK = /^https:\/\/script\.google\.com\/.+\/exec$/.test(API_URL);
+const ONLINE = GAS || typeof window.SGB_API === 'string';
+/** 서버 함수 호출 → Promise */
+function gs(fn, ...args){
+  if (!GAS) return fetch(API_URL, { method:'POST', body:JSON.stringify({ fn, args }) })  // 헤더를 붙이지 않아야 브라우저가 막지 않음
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
+}
+/** 서버 호출 (실패해도 {err}로 돌려줌, 처리 중에는 버튼 잠금) */
+async function call(fn, ...args){
+  document.body.classList.add('busy');
+  try{ return (await gs(fn, ...args)) || { err:'서버 응답이 없어요. 잠시 후 다시 해 주세요.' }; }
+  catch(e){ return { err:'서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.' }; }
+  finally{ document.body.classList.remove('busy'); }
+}
+const ss = (k, v) => { try{ if (v === undefined) return sessionStorage.getItem(k); v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); }catch(e){} return null; };
+let PUB = { hasTeacher:false, title:'생활기록부', curYear:null, url:'', ready:!ONLINE, fail:false };
+/** 로그인 전 빈 데이터 (온라인) */
+function blankData(){ const y = PUB.curYear || schoolYear();
+  return normalize({ v:3, settings:{ title:PUB.title }, subjects:[], years:{ [y]:{ students:[], activities:[] } }, curYear:y }); }
 function load(){
+  if (ONLINE) return blankData();
   try{ const raw = localStorage.getItem(LS_KEY); if (raw) return normalize(JSON.parse(raw)); }catch(e){}
   return normalize(sampleData());
 }
@@ -432,18 +511,80 @@ const yearsDesc = () => Object.keys(S.years).sort().reverse();
 const dispTitle = () => `${S.curYear}학년도 ${S.settings.title}`;
 const yearPill = () => `<span class="pill ypill">${S.curYear}학년도</span>`;
 let S = load();
-let saveTimer = null;
+let saveTimer = null, syncing = false, dirty = false;
 function writeNow(){
   clearTimeout(saveTimer); saveTimer = null;
+  if (ONLINE) return pushServer();
   try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); setSave('ok'); }catch(e){ setSave('err'); }
 }
-function save(){ setSave('saving'); clearTimeout(saveTimer); saveTimer = setTimeout(writeNow, 350); }
+function save(){ setSave('saving'); clearTimeout(saveTimer); saveTimer = setTimeout(writeNow, ONLINE ? 1500 : 350); }
 function setSave(s){
   const el = $('#savestat'); if (!el) return;
   el.className = 'savestat ' + s;
-  el.textContent = s==='saving' ? '저장 중…' : s==='ok' ? '✓ 자동 저장됨 ' + hhmm(new Date()) : '⚠ 저장 실패 — 백업하세요';
+  el.textContent = s==='saving' ? '저장 중…' : s==='ok' ? (ONLINE ? '✓ 서버에 저장됨 ' : '✓ 자동 저장됨 ') + hhmm(new Date())
+    : ONLINE ? '⚠ 서버 저장 실패 — 다시 시도 중' : '⚠ 저장 실패 — 백업하세요';
 }
-window.addEventListener('beforeunload', () => { if (saveTimer) writeNow(); });
+/** 선생님 데이터를 서버에 저장 (그 사이 들어온 학생 응답·의견은 서버가 합쳐 줌) */
+async function pushServer(){
+  if (!ui.token) return;
+  if (syncing){ dirty = true; return; }
+  syncing = true; dirty = false; setSave('saving');
+  let r;
+  try{ r = await gs('teacherSave', ui.token, JSON.stringify(S)); }catch(e){ r = null; }
+  syncing = false;
+  if (r && r.err === 'AUTH'){ dirty = true; setSave('err'); return askRelogin(); }
+  if (!r || !r.ok){ dirty = true; setSave('err'); clearTimeout(saveTimer); saveTimer = setTimeout(writeNow, 15000); return; }
+  if (dirty) return pushServer();
+  setSave('ok');
+}
+/** 서버에서 학생 쪽 내용(새 응답·의견·접속 기록)만 받아 합치기 */
+async function pullServer(manual){
+  if (!ONLINE || !ui.token || syncing || saveTimer) return;
+  let r;
+  try{ r = await gs('teacherLoad', ui.token); }catch(e){ if (manual) toast('서버에 연결하지 못했어요'); return; }
+  if (r && r.err === 'AUTH') return askRelogin();
+  if (!r || !r.ok || syncing || saveTimer) return;
+  const changed = mergeStudentParts(S, JSON.parse(r.data));
+  const a = document.activeElement, typing = $('#modal').innerHTML || (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT'));
+  if (changed && !typing && ui.mode === 'teacher') render();
+  if (manual) toast(changed ? '새 응답·의견을 불러왔어요 🔄' : '새로 들어온 내용이 없어요');
+}
+/** 서버 Code.gs 의 mergeIn_ 과 같은 규칙: 학생이 만든 내용만 합침 */
+function mergeStudentParts(loc, srv){
+  if (!srv || !srv.years) return false;
+  let ch = false;
+  const tomb = new Set([...(loc._deleted || []), ...(srv._deleted || [])]);
+  loc._deleted = [...tomb].slice(-3000);
+  Object.keys(loc.years).forEach(y => {
+    const sy = srv.years[y], ly = loc.years[y]; if (!sy) return;
+    const sst = new Map((sy.students || []).map(s => [s.id, s]));
+    ly.students.forEach(s => {
+      const c = sst.get(s.id);
+      if (c){
+        const have = new Set(s.comments.map(x => x.id));
+        (c.comments || []).forEach(x => { if (!have.has(x.id) && !tomb.has(x.id)){ s.comments.push(x); ch = true; } });
+        if ((c.lastLogin || 0) > (s.lastLogin || 0)){ s.lastLogin = c.lastLogin; s.prevLogin = c.prevLogin; s.loginCount = c.loginCount; }
+      }
+      const n = s.comments.length; s.comments = s.comments.filter(x => !tomb.has(x.id)); if (s.comments.length !== n) ch = true;
+    });
+    const sa = new Map((sy.activities || []).map(a => [a.id, a]));
+    ly.activities.forEach(a => { const c = sa.get(a.id); if (!c || !c.responses) return;
+      Object.entries(c.responses).forEach(([sid, cr]) => { const ir = a.responses[sid];
+        if (!ir || (cr.time || 0) > (ir.time || 0)){ a.responses[sid] = { ...cr, reflected:ir ? (ir.reflected || 0) : (cr.reflected || 0) }; ch = true; } }); });
+  });
+  return ch;
+}
+function askRelogin(){
+  if ($('#reIn')) return;
+  modal(`<h3>🔒 다시 로그인해 주세요</h3><p class="hint">로그인 시간이 지났어요. 비밀번호를 입력하면 작업한 내용을 이어서 서버에 저장해요.</p>
+    <input class="inp" type="password" id="reIn" placeholder="선생님 비밀번호" autocomplete="current-password" style="margin-top:10px">
+    <p class="err" id="reErr"></p><div class="row-r"><button class="btn pri" data-act="relogin">로그인</button></div>`);
+  $('#reIn').focus();
+}
+window.addEventListener('beforeunload', e => {
+  if (!ONLINE){ if (saveTimer) writeNow(); return; }
+  if (saveTimer || syncing || dirty){ writeNow(); e.preventDefault(); e.returnValue = ''; }
+});
 
 /* ---------- 조회 도우미 ---------- */
 const stu  = id => S.students.find(s => s.id === id);
@@ -483,8 +624,22 @@ function findC(id){
   for (const st of S.students){ const c = st.comments.find(c => c.id === id); if (c) return { st, c }; }
   return null;
 }
+/* 수요조사 응답 상태: none 미응답 / new 새 응답 / edited 반영 후 수정됨 / done 반영 완료 */
+function respState(a, st){
+  const r = a.responses[st.id]; if (!r) return 'none';
+  if (!r.reflected) return 'new';
+  return r.time > r.reflected ? 'edited' : 'done';
+}
+function surveyStats(a){
+  let resp = 0, nw = 0, done = 0;
+  a.members.forEach(id => { const s = respState(a, { id }); if (s !== 'none') resp++; if (s === 'new' || s === 'edited') nw++; if (s === 'done') done++; });
+  return { n:a.members.length, resp, nw, done };
+}
+const newRespTotal = () => S.activities.filter(a => a.survey).reduce((n, a) => n + surveyStats(a).nw, 0);
+const respDraft = r => r.entries.map(e => e.map(v => String(v || '').trim()).filter(Boolean).join(' ')).filter(Boolean).join(' ');
+const pct = (x, n) => n ? x / n * 100 : 0;
 function removeStudentEverywhere(id){
-  S.activities.forEach(a => { a.members = a.members.filter(m => m !== id); delete a.texts[id]; });
+  S.activities.forEach(a => { a.members = a.members.filter(m => m !== id); delete a.texts[id]; delete a.responses[id]; });
 }
 
 /* ---------- 화면 상태 ---------- */
@@ -492,10 +647,11 @@ const ui = {
   mode:'landing', view:'write', writeMode:'activity',
   cur:null, curAct:null, search:'', fbFilter:'open', landing:'choose', err:'',
   tFails:0, tLockUntil:0, showRec:false, pwForm:false,
-  login:{ step:'id', no:'', err:'' }, me:null, preview:false, draft:null,
+  login:{ step:'id', no:'', err:'' }, me:null, preview:false, draft:null, sv:{}, imp:null,
+  token:null, stuToken:null, showCodes:false,
 };
 function setTeacherSession(on){ try{ on ? sessionStorage.setItem('sgb-teacher','1') : sessionStorage.removeItem('sgb-teacher'); }catch(e){} }
-try{ if (sessionStorage.getItem('sgb-teacher') === '1' && S.settings.teacherPw) ui.mode = 'teacher'; }catch(e){}
+try{ if (!ONLINE && sessionStorage.getItem('sgb-teacher') === '1' && S.settings.teacherPw) ui.mode = 'teacher'; }catch(e){}
 
 /* 20분 동안 아무 조작이 없으면 선생님 화면 자동 잠금 */
 const IDLE_MS = 20 * 60 * 1000;
@@ -542,12 +698,14 @@ const areaTag = (a, withSubj = true) => `<span class="tag" style="--c:${areaOf(a
 
 function topbarHTML(){
   const n = allOpen();
-  const tabs = [['write','✏️ 작성'],['acts','🗂️ 활동 관리'],['roster','👥 명렬표'],['feedback','💬 피드백함'],['settings','⚙️ 설정']];
+  const tabs = [['write','✏️ 작성'],['acts','🗂️ 활동 관리'],['survey','📝 수요조사'],['roster','👥 명렬표'],['feedback','💬 피드백함'],['settings','⚙️ 설정']];
+  const nr = newRespTotal();
   return `<header class="topbar"><div class="in">
     <div class="brand"><span class="leaf">${LEAF}</span>생기부 도우미</div>
     <select class="yearsel" data-year title="학년도 바꾸기">${yearsDesc().map(y => `<option value="${y}" ${y===S.curYear?'selected':''}>${y}학년도</option>`).join('')}<option value="__new">＋ 새 학년도…</option></select>
-    <nav class="tabs">${tabs.map(([k,l]) => `<button class="tab ${ui.view===k?'on':''}" data-act="go" data-view="${k}">${l}${k==='feedback' && n ? `<span class="dotbadge">${n}</span>` : ''}</button>`).join('')}</nav>
-    <span id="savestat" class="savestat ok">✓ 자동 저장</span>
+    <nav class="tabs">${tabs.map(([k,l]) => `<button class="tab ${ui.view===k?'on':''}" data-act="go" data-view="${k}">${l}${k==='feedback' && n ? `<span class="dotbadge">${n}</span>` : ''}${k==='survey' && nr ? `<span class="dotbadge blue">${nr}</span>` : ''}</button>`).join('')}</nav>
+    <span id="savestat" class="savestat ok">${ONLINE ? '✓ 서버 연결됨' : '✓ 자동 저장'}</span>
+    ${ONLINE ? '<button class="btn sm ghost" data-act="sync" title="학생 응답·의견 새로 불러오기">🔄</button>' : ''}
     <button class="btn sm" data-act="preview" title="선택한 학생이 보게 될 화면">👀 학생 화면 미리보기</button>
     <button class="btn sm ghost" data-act="logout">나가기</button>
   </div></header>`;
@@ -555,6 +713,7 @@ function topbarHTML(){
 function viewHTML(){
   switch (ui.view){
     case 'acts': return actsHTML();
+    case 'survey': return surveyHTML();
     case 'roster': return rosterHTML();
     case 'feedback': return feedbackHTML();
     case 'settings': return settingsHTML();
@@ -583,6 +742,7 @@ function activityListHTML(cur){
       ${list.map(a => { const w = writtenCount(a), n = a.members.length;
         return `<button class="item ${a.id===cur?'on':''}" data-act="pickAct" data-id="${a.id}"><span class="nm">${esc(a.name)}
           ${a.area==='subject' || a.period ? `<span class="sub2">${a.area==='subject' ? esc(subj(a.subjectId)?.name || '과목 미지정') : ''}${a.area==='subject' && a.period ? ' · ' : ''}${esc(a.period)}</span>` : ''}</span>
+          ${a.survey && surveyStats(a).nw ? `<span class="dotbadge blue" title="확인할 수요조사 응답">${surveyStats(a).nw}</span>` : ''}
           <span class="cnt ${n && w===n ? 'full' : ''}" data-prog="${a.id}">${w}/${n}</span></button>`; }).join('')}</div>`;
   }).join('');
 }
@@ -594,7 +754,7 @@ function byActivityHTML(){
         <span class="faint small">참여 활동 ${studentActs(st).length}개</span>
         <span class="tools"><button class="btn xs ghost" data-act="gotoSt" data-id="${st.id}" title="이 학생의 모든 활동 보기">학생별 보기</button>
         <button class="btn xs ghost" data-act="copyAct" data-a="${a.id}" data-st="${st.id}">📋 복사</button></span></div>
-      ${editorHTML(a, st, true)}</div>`).join('')
+      ${respBoxHTML(a, st)}${editorHTML(a, st, true)}</div>`).join('')
     : `<div class="card pad"><p class="empty">아직 참여 학생이 없어요.</p><div class="row-r"><button class="btn pri" data-act="editAct" data-id="${a.id}">참여 학생 선택하기</button></div></div>`;
   const fbs = []; S.students.forEach(st => st.comments.filter(c => c.sec === 'act:' + a.id).forEach(c => fbs.push({ st, c })));
   fbs.sort((x, y) => y.c.time - x.c.time);
@@ -606,15 +766,38 @@ function byActivityHTML(){
       <div class="card ahead" style="--c:${color}">
         <div class="ah-top"><div><div class="tagrow">${areaTag(a)}${a.period ? `<span class="faint small">🗓 ${esc(a.period)}</span>` : ''}</div><h2>${esc(a.name)}</h2></div>
           <div class="acts"><button class="btn sm" data-act="editAct" data-id="${a.id}">⚙️ 활동 설정 · 참여 학생</button>
-          <button class="btn sm" data-act="csvAct" data-id="${a.id}">⬇ 엑셀(CSV)</button></div></div>
+          <button class="btn sm" data-act="csvAct" data-id="${a.id}">⬇ 엑셀(CSV)</button>
+          ${a.survey ? '' : `<button class="btn sm" data-act="svCreate" data-id="${a.id}">📝 수요조사 만들기</button>`}</div></div>
         ${a.memo ? `<div class="memo">📝 ${esc(a.memo)}</div>` : ''}
         <div class="ah-meta"><span>기재 영역 <b class="jua">${esc(slotName(slotKey(a)))}</b></span><span>참여 ${mem.length}명 · 작성 ${writtenCount(a)}명</span>${a.target ? `<span>활동별 목표 ${a.target.toLocaleString()} byte</span>` : ''}</div>
+        ${a.survey ? surveyLineHTML(a) : ''}
       </div>
       ${rows}
     </section>
     <aside class="card fbpanel"><div class="fbp-h"><h3>💬 이 활동 피드백</h3><span class="small ${nOpen?'badtxt':'faint'}">${nOpen ? nOpen + '건 확인 필요' : '모두 확인'}</span></div>
       ${fbs.length ? fbs.map(o => fbItemHTML(o.st, o.c, true)).join('') : '<p class="empty small">이 활동에 대한 학생 의견이 아직 없어요.</p>'}</aside>
   </div>`;
+}
+/** 작성 칸 바로 위에 붙는 수요조사 응답 상자 */
+function respBoxHTML(a, st){
+  if (!a.survey) return '';
+  const r = a.responses[st.id], s = respState(a, st);
+  if (!r) return `<div class="resp none">📋 수요조사 <span class="rs">미응답</span></div>`;
+  const F = a.survey.fields;
+  const items = r.entries.map(e => `<li>${Array.from({ length:Math.max(F.length, e.length) }, (_, j) =>
+    String(e[j] || '').trim() ? `<div><span class="fl">${esc(F[j] || '기타')}</span>${esc(e[j])}</div>` : '').join('')}</li>`).join('');
+  return `<details class="resp" ${s !== 'done' ? 'open' : ''}><summary>📋 <b>수요조사 응답</b> <span class="rs ${s}">${RESP_LABEL[s]}</span>
+      <span class="faint small">${fmtTime(r.time)} · ${r.src === 'import' ? '붙여넣기' : '학생 제출'} · 활동 ${r.entries.length}개</span></summary>
+    <ol class="resp-list">${items}</ol>
+    <div class="row-r"><button class="btn xs" data-act="respInsert" data-a="${a.id}" data-st="${st.id}" title="응답 내용을 아래 기록 칸에 붙여 넣어요">⬇ 기록 칸에 넣기</button>
+      <button class="btn xs ${s === 'done' ? '' : 'pri'}" data-act="respDone" data-a="${a.id}" data-st="${st.id}">${s === 'done' ? '반영 취소' : '✓ 반영 완료'}</button></div></details>`;
+}
+function surveyLineHTML(a){
+  const s = surveyStats(a), sv = a.survey;
+  return `<div class="svline"><span class="rs ${sv.open ? 'open' : ''}">📝 ${sv.open ? '수요조사 받는 중' : '수요조사 마감'}</span>
+    <span>응답 ${s.resp}/${s.n} · <b style="color:var(--blue)">확인할 응답 ${s.nw}</b> · 반영 ${s.done}</span>${sv.due ? `<span class="faint">⏰ ${esc(sv.due)}</span>` : ''}
+    <span class="tools"><button class="btn xs" data-act="svToggle" data-id="${a.id}">${sv.open ? '마감하기' : '다시 열기'}</button>
+      <button class="btn xs" data-act="svImport" data-id="${a.id}">📋 응답 붙여넣기</button></span></div>`;
 }
 function editorHTML(a, st, withSlot){
   const t = txt(a, st);
@@ -638,7 +821,7 @@ function byStudentHTML(){
       ${slotMeter(st, k)}
       ${slotActs(st, k).map(a => `<div class="ablock"><div class="ablock-h"><span class="anm">${esc(a.name)}</span>${a.period ? `<span class="faint small">${esc(a.period)}</span>` : ''}
           <span class="tools"><button class="btn xs ghost" data-act="pickAct" data-id="${a.id}">활동 화면으로</button><button class="btn xs ghost" data-act="copyAct" data-a="${a.id}" data-st="${st.id}">📋 복사</button></span></div>
-        ${editorHTML(a, st, false)}</div>`).join('')}
+        ${respBoxHTML(a, st)}${editorHTML(a, st, false)}</div>`).join('')}
     </div>`; }).join('')
     : `<div class="card pad"><p class="empty">아직 참여한 활동이 없어요. 아래에서 활동에 추가하거나, 활동 관리에서 참여 학생으로 선택해 주세요.</p></div>`;
   const others = S.activities.filter(a => !isMember(a, st));
@@ -720,6 +903,8 @@ function openActModal(a){
   ui.draft = a
     ? { id:a.id, name:a.name, area:a.area, subjectId:a.subjectId, period:a.period, memo:a.memo, target:a.target || '', members:new Set(a.members), q:'' }
     : { id:null, name:'', area:'jayul', subjectId:S.subjects[0]?.id || '', period:'', memo:'', target:'', members:new Set(), q:'' };
+  const sv = a && a.survey;
+  Object.assign(ui.draft, { svOn:!!sv, svOpen:sv ? sv.open : true, svGuide:sv ? sv.guide : '', svFields:sv ? sv.fields.join('\n') : '', svDue:sv ? sv.due : '', svMax:sv ? sv.maxEntries : 3 });
   renderActModal();
   $('#dName').focus();
 }
@@ -731,6 +916,7 @@ function syncDraft(){
   if ($('#dMemo')) d.memo = $('#dMemo').value;
   if ($('#dSubj')) d.subjectId = $('#dSubj').value;
   if ($('#dSearch')) d.q = $('#dSearch').value;
+  if ($('#svOn')){ d.svOn = $('#svOn').checked; d.svOpen = $('#svOpen').checked; d.svGuide = $('#svGuide').value; d.svFields = $('#svFields').value; d.svDue = $('#svDue').value; d.svMax = $('#svMax').value; }
 }
 function renderActModal(){
   const d = ui.draft, ex = d.id ? actOf(d.id) : null;
@@ -759,6 +945,17 @@ function renderActModal(){
         <textarea class="ta small" id="dPaste" placeholder="10101 10103 10105 처럼 띄어쓰기·쉼표·줄바꿈으로 구분"></textarea>
         <div class="row-r"><button class="btn sm" data-act="dPasteApply">선택에 추가</button></div></details>`
       : '<p class="empty small">명렬표에 학생이 없어요.</p>'}</div>
+    <details class="field svbox" ${d.svOn ? 'open' : ''}><summary>📝 학생 수요조사 <span class="faint small">— 학생이 넣고 싶은 활동을 직접 적어 내요 (동아리·교과세특 추천)</span></summary>
+      <label class="radio" style="margin-top:8px"><input type="checkbox" id="svOn" ${d.svOn ? 'checked' : ''}><span><b>이 활동에서 수요조사 받기</b></span></label>
+      <label class="radio"><input type="checkbox" id="svOpen" ${d.svOpen ? 'checked' : ''}><span>지금 응답 받기 <span class="faint small">(끄면 마감 — 학생 화면에서 사라져요)</span></span></label>
+      <label class="flabel small" for="svGuide" style="margin-top:10px">학생에게 보일 안내</label>
+      <textarea class="ta small" id="svGuide" placeholder="${esc(DEFAULT_GUIDE[d.area] || DEFAULT_GUIDE.default)}">${esc(d.svGuide)}</textarea>
+      <label class="flabel small" for="svFields" style="margin-top:10px">질문 <span class="faint small">한 줄에 하나씩 · 비워 두면 기본 질문</span></label>
+      <textarea class="ta small" id="svFields" placeholder="${esc((DEFAULT_FIELDS[d.area] || DEFAULT_FIELDS.default).join('\n'))}">${esc(d.svFields)}</textarea>
+      <div class="field2" style="margin-top:10px">
+        <div><label class="flabel small" for="svDue">마감 안내</label><input class="inp" id="svDue" value="${esc(d.svDue)}" placeholder="예: 12월 20일까지"></div>
+        <div><label class="flabel small" for="svMax">학생당 최대 활동 수</label><input class="inp num" type="number" min="1" max="10" id="svMax" value="${esc(d.svMax)}"></div>
+      </div></details>
     <div class="row-r" style="margin-top:20px">${ex ? '<button class="btn ghost danger" data-act="delAct">활동 삭제</button><span class="grow"></span>' : ''}
       <button class="btn ghost" data-act="closeModal">취소</button><button class="btn pri" data-act="saveAct">${d.id ? '저장' : '만들기'}</button></div>`, 'wide');
   applyMemSearch();
@@ -776,14 +973,42 @@ function rosterHTML(){
     <td class="faint">${i+1}</td>
     <td><input class="cell" data-field="no" data-id="${s.id}" value="${esc(s.no)}" placeholder="학번"></td>
     <td><input class="cell" data-field="name" data-id="${s.id}" value="${esc(s.name)}" placeholder="이름"></td>
-    <td><input class="cell" type="password" data-field="pw" data-id="${s.id}" value="${esc(s.pw)}" placeholder="미설정 (첫 로그인 때 학생이 설정)" autocomplete="off"></td>
+    <td class="codecell">${!s.pw ? '<span class="faint small">미발급</span>' : s.pwBy === 'student' ? '<span class="faint small">학생이 정한 비밀번호</span>'
+      : `<code class="lcode">${ui.showCodes ? esc(s.pw) : '••••••'}</code>`}
+      <button class="btn xs ghost" data-act="reissue" data-id="${s.id}">${s.pw ? '재발급' : '발급'}</button></td>
     <td title="${esc(acts.map(a => a.name).join(', '))}">${acts.length ? `<button class="link" data-act="gotoSt" data-id="${s.id}">${acts.length}개</button>` : '<span class="faint">-</span>'}</td>
     <td>${openCount(s) ? `<span class="dotbadge">${openCount(s)}</span>` : '<span class="faint">-</span>'}</td>
     <td class="r"><button class="btn sm ghost danger" data-act="delSt" data-id="${s.id}">삭제</button></td></tr>`; }).join('');
-  return `<div class="viewhead"><div><h2>학생 명렬표${yearPill()}</h2><p class="hint">칸을 눌러 바로 고칠 수 있어요. 학생이 비밀번호를 잊으면 비밀번호 칸을 비워 주세요 → 다시 설정할 수 있어요.</p></div>
+  const noCode = S.students.filter(s => !s.pw).length;
+  return `<div class="viewhead"><div><h2>학생 명렬표${yearPill()}</h2><p class="hint">칸을 눌러 바로 고칠 수 있어요. 학생은 <b>학번 + 로그인 코드</b>로 들어와요. 코드는 선생님만 알 수 있어서 친구 행세를 할 수 없어요.<br>코드를 잃어버린 학생은 <b>재발급</b>한 뒤 새 코드를 알려 주세요.</p></div>
     <div class="acts"><button class="btn" data-act="sortSt">학번순 정렬</button><button class="btn" data-act="bulk">📋 엑셀에서 붙여넣기</button><button class="btn pri" data-act="addSt">+ 학생 추가</button></div></div>
-    <div class="card tblwrap"><table class="tbl"><thead><tr><th>#</th><th>학번</th><th>이름</th><th>비밀번호</th><th>참여 활동</th><th>피드백</th><th></th></tr></thead>
+    <div class="acts" style="margin:-4px 0 14px"><button class="btn sm" data-act="slips">🎫 로그인 코드 쪽지</button>
+      <button class="btn sm ghost" data-act="toggleCodes">${ui.showCodes ? '🙈 코드 가리기' : '👁️ 코드 보기'}</button>
+      ${noCode ? `<button class="btn sm pri" data-act="issueAll">코드 없는 학생 ${noCode}명 발급</button>` : ''}</div>
+    <div class="card tblwrap"><table class="tbl"><thead><tr><th>#</th><th>학번</th><th>이름</th><th>로그인 코드</th><th>참여 활동</th><th>피드백</th><th></th></tr></thead>
     <tbody>${rows || `<tr><td colspan="7" class="c faint">학생이 없어요. 추가하거나 엑셀에서 붙여넣어 보세요.</td></tr>`}</tbody></table></div>`;
+}
+/** 로그인 코드 쪽지 (인쇄용 파일 / 표 복사) */
+function openSlips(){
+  const withCode = S.students.filter(s => s.pw && s.pwBy !== 'student'), own = S.students.filter(s => s.pw && s.pwBy === 'student').length;
+  modal(`<h3>🎫 로그인 코드 쪽지</h3>
+    <p class="hint">학생에게 나눠 줄 쪽지예요. <b>인쇄용 파일</b>로 저장해 인쇄한 뒤 잘라서 나눠 주거나, <b>표로 복사</b>해 엑셀에 붙여넣을 수 있어요.</p>
+    <div class="field"><label class="flabel" for="slipUrl">학생 접속 주소 <span class="faint small">(쪽지에 함께 인쇄돼요)</span></label>
+      <input class="inp" id="slipUrl" value="${esc(S.settings.siteUrl || PUB.url || '')}" placeholder="https://script.google.com/macros/s/…/exec"></div>
+    <p class="hint small">쪽지 ${withCode.length}장${own ? ` · 학생이 직접 정한 비밀번호 ${own}명은 쪽지에 나오지 않아요` : ''}</p>
+    <div class="row-r"><button class="btn ghost" data-act="closeModal">닫기</button><button class="btn" data-act="slipCopy">📋 표로 복사</button><button class="btn pri" data-act="slipSave">🖨️ 인쇄용 파일 저장</button></div>`);
+}
+function slipsDoc(list, url){
+  const cell = s => `<div class="s"><div class="t">🌿 내 생활기록부 로그인</div><div class="n">${esc(s.no)} ${esc(s.name)}</div>
+    <div class="c"><span>로그인 코드</span><b>${esc(s.pw)}</b></div>${url ? `<div class="u">${esc(url)}</div>` : ''}<div class="w">코드는 친구에게 보여 주지 마세요</div></div>`;
+  return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>로그인 코드 쪽지</title><style>
+    body{font-family:'Malgun Gothic',sans-serif;margin:0;padding:10mm;color:#333}
+    .g{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+    .s{border:1px dashed #aaa;padding:10px 12px;break-inside:avoid;min-height:38mm;box-sizing:border-box}
+    .t{font-size:11px;color:#3f9c84;font-weight:700}.n{font-size:16px;font-weight:700;margin:6px 0}
+    .c{display:flex;align-items:baseline;gap:8px}.c span{font-size:11px;color:#777}.c b{font-size:24px;letter-spacing:3px;font-family:Consolas,monospace}
+    .u{font-size:9px;color:#555;word-break:break-all;margin-top:6px}.w{font-size:9.5px;color:#999;margin-top:4px}
+    @media print{body{padding:6mm}}</style></head><body><div class="g">${list.map(cell).join('')}</div></body></html>`;
 }
 function openBulk(){
   modal(`<h3>엑셀에서 붙여넣기</h3>
@@ -793,6 +1018,99 @@ function openBulk(){
       <button class="btn" data-act="applyBulk" data-mode="replace">명단 교체</button>
       <button class="btn pri" data-act="applyBulk" data-mode="add">명단에 추가</button></div>`);
   $('#bulkTa').focus();
+}
+
+/* ===== 수요조사 ===== */
+function surveyHTML(){
+  const list = S.activities.filter(a => a.survey), can = S.activities.filter(a => !a.survey);
+  const head = `<div class="viewhead"><div><h2>수요조사${yearPill()}</h2><p class="hint">학생이 생기부에 넣고 싶은 활동을 직접 적어 내요. 응답은 <b>작성 화면의 각 학생 기록 칸 바로 위</b>에 자동으로 붙어요.</p></div>
+    ${can.length ? '<button class="btn pri" data-act="svNew">+ 수요조사 만들기</button>' : ''}</div>
+    ${ONLINE ? `<div class="rule" style="margin:0 0 16px">📱 학생은 <b>각자 휴대폰</b>으로 이 사이트에 들어와 <b>학번 + 로그인 코드</b>로 로그인한 뒤 바로 작성해요.
+      제출한 응답은 이 화면과 작성 화면에 자동으로 들어와요 (1분마다 새로 불러오기 · 바로 보려면 위쪽 🔄).<br>
+      <span class="faint">구글 설문으로 받은 응답도 📋 응답 붙여넣기로 넣을 수 있어요.</span></div>`
+    : `<div class="rule" style="margin:0 0 16px">📱 <b>응답 받는 방법</b><br>
+      ① 학생이 이 사이트의 <b>‘학생’ 화면</b>에 로그인해 직접 작성 (지금은 이 컴퓨터에서만 — 휴대폰으로 받으려면 <b>구글 배포 버전</b>을 쓰세요)<br>
+      ② <b>구글 설문</b>(학번 문항 필수)으로 받은 뒤, 응답 시트를 복사해 <b>📋 응답 붙여넣기</b> → 학번으로 학생에게 자동 연결돼요.</div>`}`;
+  if (!list.length) return head + emptyCard('아직 수요조사가 없어요', '동아리·교과세특처럼 학생이 한 활동이 많은 곳에 수요조사를 만들어 보세요.', can.length ? 'svNew' : 'newAct', can.length ? '+ 수요조사 만들기' : '+ 새 활동 만들기');
+  return head + `<div class="svgrid">${list.map(a => {
+    const s = surveyStats(a), sv = a.survey, missing = membersOf(a).filter(st => respState(a, st) === 'none');
+    return `<div class="card pad">
+      <div class="slot-h">${areaTag(a)}<h3>${esc(a.name)}</h3><span class="tools"><span class="rs ${sv.open ? 'open' : ''}">${sv.open ? '받는 중' : '마감'}</span></span></div>
+      ${sv.due ? `<p class="hint small">⏰ ${esc(sv.due)}</p>` : ''}
+      <div class="svbar"><i class="d" style="width:${pct(s.done, s.n)}%"></i><i class="n" style="width:${pct(s.nw, s.n)}%"></i></div>
+      <div class="small faint">참여 ${s.n}명 · 응답 ${s.resp}명 · <b style="color:var(--blue)">확인할 응답 ${s.nw}</b> · <b style="color:var(--pri)">반영 ${s.done}</b></div>
+      ${!s.n ? '<p class="hint small">아직 참여 학생이 없어요. 구글 설문 응답을 붙여넣으면 응답한 학생이 참여 학생으로 들어가요.</p>' : ''}
+      ${missing.length ? `<div class="small" style="margin-top:10px">미응답 ${missing.length}명</div><div class="namechips">${missing.slice(0, 40).map(st => `<span>${esc(st.no)} ${esc(st.name)}</span>`).join('')}${missing.length > 40 ? '<span>…</span>' : ''}</div>` : ''}
+      <div class="acts" style="margin-top:14px"><button class="btn sm" data-act="svToggle" data-id="${a.id}">${sv.open ? '마감하기' : '다시 열기'}</button>
+        <button class="btn sm" data-act="editAct" data-id="${a.id}">⚙️ 질문 설정</button>
+        <button class="btn sm" data-act="svImport" data-id="${a.id}">📋 응답 붙여넣기</button>
+        <button class="btn sm" data-act="svCsv" data-id="${a.id}">⬇ 결과 CSV</button>
+        <button class="btn sm pri" data-act="pickAct" data-id="${a.id}">✏️ 작성하러 가기</button></div></div>`;
+  }).join('')}</div>`;
+}
+function openSvNew(){
+  const rank = a => (a.area === 'club' || a.area === 'subject') ? 0 : 1;
+  const can = S.activities.filter(a => !a.survey).sort((x, y) => rank(x) - rank(y));
+  modal(`<h3>📝 수요조사 만들기</h3><p class="hint">어느 활동의 수요조사인가요? 영역에 맞는 기본 질문이 들어가고, 바로 고칠 수 있어요.</p>
+    <div class="field"><select class="inp" id="svNewSel">${can.map(a => `<option value="${a.id}">[${areaOf(a.area).short}] ${esc(a.name)}</option>`).join('')}</select></div>
+    <p class="hint small">목록에 없는 활동은 ‘활동 관리’에서 먼저 만들어 주세요.</p>
+    <div class="row-r"><button class="btn ghost" data-act="closeModal">취소</button><button class="btn pri" data-act="svNewApply">만들기</button></div>`);
+}
+/** 구글 시트·엑셀에서 복사한 표(탭 구분, 따옴표 안 줄바꿈 포함) 읽기 */
+function parseTSV(text){
+  const rows = []; let row = [], cell = '', q = false;
+  text = String(text || '').replace(/\r\n?/g, '\n');
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (q){ if (c === '"'){ if (text[i + 1] === '"'){ cell += '"'; i++; } else q = false; } else cell += c; continue; }
+    if (c === '"' && cell === ''){ q = true; continue; }
+    if (c === '\t'){ row.push(cell); cell = ''; continue; }
+    if (c === '\n'){ row.push(cell); rows.push(row); row = []; cell = ''; continue; }
+    cell += c;
+  }
+  if (cell !== '' || row.length){ row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim()));
+}
+function openImport(a){
+  ui.imp = { aid:a.id, raw:'', map:{}, add:true };
+  modal(`<h3>📋 응답 붙여넣기 · ${esc(a.name)}</h3>
+    <p class="hint">구글 설문 <b>응답 시트</b>(또는 엑셀)에서 <b>제목 줄까지 포함해</b> 표를 드래그해 복사한 뒤 아래에 붙여넣으세요.
+      <b>‘학번’</b> 열로 학생을 찾아 자동으로 연결해요. 한 학생이 여러 번 응답했으면 활동 여러 개로 들어가요.</p>
+    <textarea class="ta" id="impTa" style="min-height:130px;font-size:13px;margin-top:10px" placeholder="타임스탬프&#9;학번&#9;이름&#9;활동 주제&#9;내가 한 일&#9;배운 점&#10;2026. 12. 7 오후 3:10&#9;10101&#9;김가온&#9;…"></textarea>
+    <div id="impPrev"></div>
+    <div class="row-r" style="margin-top:16px"><button class="btn ghost" data-act="closeModal">취소</button><button class="btn pri" data-act="svImportApply">가져오기</button></div>`, 'wide');
+  $('#impTa').focus();
+}
+function analyzeImport(){
+  const a = actOf(ui.imp.aid), rows = parseTSV(ui.imp.raw);
+  if (rows.length < 2) return { err:'제목 줄과 응답을 함께 붙여넣어 주세요.' };
+  const head = rows[0].map(h => h.trim());
+  const noCol = head.findIndex(h => /학번/.test(h));
+  if (noCol < 0) return { err:'‘학번’ 열을 찾지 못했어요. 제목 줄에 ‘학번’이라는 글자가 들어간 열이 있어야 해요.' };
+  const skip = /타임스탬프|timestamp|^\s*(학생\s*)?이름\s*$|^\s*성명\s*$|이메일|e-?mail|^\s*점수\s*$/i;
+  const cols = head.map((h, i) => ({ h, i })).filter(c => c.i !== noCol && !skip.test(c.h));
+  cols.forEach((c, k) => { if (ui.imp.map[c.i] === undefined) ui.imp.map[c.i] = k < a.survey.fields.length ? k : -1; });
+  const byNo = new Map(S.students.map(s => [s.no.replace(/\D/g, ''), s]));
+  const recs = [], unknown = new Set(), matched = new Set();
+  rows.slice(1).forEach(r => {
+    const raw = (r[noCol] || '').trim(), no = raw.replace(/\D/g, ''); if (!no) return;
+    const st = byNo.get(no); if (!st){ unknown.add(raw); return; }
+    matched.add(st); recs.push({ st, vals:r });
+  });
+  return { a, cols, recs, map:ui.imp.map, unknown:[...unknown], matched:[...matched], nonMembers:[...matched].filter(s => !isMember(a, s)) };
+}
+function renderImpPrev(){
+  const el = $('#impPrev'); if (!el) return;
+  if (!ui.imp.raw.trim()){ el.innerHTML = ''; return; }
+  const r = analyzeImport();
+  if (r.err){ el.innerHTML = `<p class="err" style="margin-top:10px">${esc(r.err)}</p>`; return; }
+  el.innerHTML = `<div class="rule">응답 <b>${r.recs.length}</b>건 · 연결된 학생 <b>${r.matched.length}</b>명
+      ${r.unknown.length ? `<br><span class="badtxt">명렬표에 없는 학번 ${r.unknown.length}개 (${esc(r.unknown.slice(0, 8).join(', '))}${r.unknown.length > 8 ? ' …' : ''}) — 건너뛰어요</span>` : ''}</div>
+    <div class="flabel" style="margin-top:12px">설문 문항 → 수요조사 질문 연결</div>
+    <table class="imptbl">${r.cols.map(c => `<tr><td>${esc(c.h || '(제목 없음)')}</td><td class="faint">→</td><td><select class="inp sel" data-impmap="${c.i}">
+      ${r.a.survey.fields.map((f, j) => `<option value="${j}" ${r.map[c.i] === j ? 'selected' : ''}>${esc(f)}</option>`).join('')}
+      <option value="-1" ${r.map[c.i] === -1 ? 'selected' : ''}>가져오지 않기</option></select></td></tr>`).join('')}</table>
+    ${r.nonMembers.length ? `<label class="radio" style="margin-top:12px"><input type="checkbox" id="impAdd" ${ui.imp.add ? 'checked' : ''}><span>참여 학생이 아닌 <b>${r.nonMembers.length}명</b>(${esc(r.nonMembers.slice(0, 6).map(s => s.name).join(', '))}${r.nonMembers.length > 6 ? ' …' : ''})을 이 활동의 참여 학생으로 추가하기</span></label>` : ''}`;
 }
 
 /* ===== 학년도 ===== */
@@ -814,7 +1132,7 @@ function openYearModal(){
       <label class="radio"><input type="radio" name="nyRoster" value="promote"><span>학년 올려서 가져오기 <span class="faint small">— 학번 맨 앞자리 +1, 3학년은 제외 (반·번호가 바뀌면 명렬표에서 고쳐 주세요)</span></span></label>
       <label class="radio"><input type="radio" name="nyRoster" value="same"><span>학번 그대로 가져오기</span></label></div>
     <div class="field"><label class="radio"><input type="checkbox" id="nyActs" checked><span><b>활동 틀 가져오기</b> <span class="faint small">— 활동 이름·기재 영역·과목·메모·목표 byte만 복사 (참여 학생·기록·기간은 제외)</span></span></label></div>
-    <p class="hint small">학생 로그인 비밀번호는 새 학년도에 새로 설정해요.</p>
+    <p class="hint small">새 학년도 학생에게는 로그인 코드가 새로 발급돼요. (명렬표 → 🎫 로그인 코드 쪽지)</p>
     <div class="row-r" style="margin-top:18px"><button class="btn ghost" data-act="closeModal">취소</button><button class="btn pri" data-act="createYear">만들기</button></div>`);
   $('#nyYear').focus();
 }
@@ -854,7 +1172,8 @@ function settingsHTML(){
           : `<div class="acts" style="margin-top:8px"><button class="btn sm" data-act="toggleRec">복구 코드 보기</button></div>`}</div></div>
       <div class="card pad"><h3>내보내기</h3><p class="hint">담임 선생님께 전달하거나 NEIS 입력할 때 쓰는 엑셀(CSV) 파일이에요.</p>
         <div class="acts" style="margin-top:12px"><button class="btn" data-act="csvSlots">⬇ 학생별·영역별 합친 기록</button><button class="btn" data-act="csvAll">⬇ 모든 활동 기록</button></div></div>
-      <div class="card pad"><h3>백업 · 복원</h3><p class="hint">모든 데이터는 <b>이 컴퓨터의 이 브라우저</b>에만 저장돼요. 브라우저 기록을 지우면 사라질 수 있으니 자주 백업해 주세요.</p>
+      <div class="card pad"><h3>백업 · 복원</h3><p class="hint">${ONLINE ? '모든 데이터는 <b>선생님 구글 드라이브의 스프레드시트</b>에 저장돼요. 그래도 학기마다 백업 파일을 저장해 두면 안전해요.'
+          : '모든 데이터는 <b>이 컴퓨터의 이 브라우저</b>에만 저장돼요. 브라우저 기록을 지우면 사라질 수 있으니 자주 백업해 주세요.'}</p>
         <div class="acts" style="margin-top:12px"><button class="btn pri" data-act="export">⬇ 백업 파일 저장</button>
           <label class="btn">⬆ 백업 불러오기<input type="file" accept=".json,application/json" id="importFile" hidden></label>
           <span class="grow"></span><button class="btn ghost danger" data-act="resetAll">전체 초기화</button></div></div>
@@ -867,11 +1186,18 @@ function landingHTML(){
   const errP = ui.err ? `<p class="err">${esc(ui.err)}</p>` : '';
   const back = `<button class="link muted" data-act="cancelPw">← 돌아가기</button>`;
   const L = ui.landing;
-  const inner = L === 'login'
+  const inner = !PUB.ready
+    ? (PUB.fail === 'config' ? `<p class="err">아직 서버 주소가 연결되지 않았어요.<br><b>config.js</b> 파일에 Apps Script 웹 앱 주소(…/exec)를 넣어 주세요.</p>`
+      : PUB.fail ? `<p class="err">서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.</p><button class="btn pri full" data-act="retry">다시 시도</button>`
+      : `<p class="hint" style="text-align:center;margin-top:18px">불러오는 중이에요… ⏳</p>`)
+    : L === 'login'
     ? `<div class="form"><p class="hint">🔒 선생님 비밀번호를 입력해 주세요.</p>
         <input class="inp" type="password" id="tpwIn" placeholder="비밀번호" autocomplete="current-password">
         ${errP}<button class="btn pri full" data-act="teacherIn">들어가기</button>
         <button class="link small" style="justify-self:start" data-act="toRecover">비밀번호를 잊었어요</button></div>${back}`
+    : L === 'setup' && ONLINE && !GAS
+    ? `<div class="form"><p class="hint">처음 비밀번호 설정은 보안을 위해 <b>Apps Script 웹 앱 주소</b>에서 해야 해요. 설정한 뒤 이 화면을 새로고침해 주세요.</p>
+        <a class="btn pri full" href="${esc(API_URL)}" target="_blank" rel="noopener">웹 앱 주소 열기</a></div>${back}`
     : L === 'setup'
     ? `<div class="form"><p class="hint">처음 사용하시네요! 선생님 화면을 지킬 <b>비밀번호</b>를 정해 주세요. (4자 이상)</p>
         <input class="inp" type="password" id="tpwNew1" placeholder="새 비밀번호" autocomplete="new-password">
@@ -901,15 +1227,9 @@ function studentLoginHTML(){
   if (L.step === 'id') body = `<p class="hint">학번을 입력해 주세요.</p>
       <input class="inp" id="lgNo" inputmode="numeric" placeholder="예: 10101" value="${esc(L.no)}" autocomplete="off">
       ${L.err ? `<p class="err">${esc(L.err)}</p>` : ''}<button class="btn pri full" data-act="lgId">다음</button>`;
-  else if (L.step === 'pw') body = `<p class="hint"><b>${esc(L.no)}</b> 학생, 비밀번호를 입력해 주세요.</p>
-      <input class="inp" type="password" id="lgPw" placeholder="비밀번호" autocomplete="off">
+  else body = `<p class="hint"><b>${esc(L.no)}</b> 학생, 선생님께 받은 <b>로그인 코드</b>를 입력해 주세요.</p>
+      <input class="inp" type="password" id="lgPw" placeholder="로그인 코드 (숫자 6자리)" autocomplete="off">
       ${L.err ? `<p class="err">${esc(L.err)}</p>` : ''}<button class="btn pri full" data-act="lgPw">내 생기부 보기</button>
-      <button class="link" data-act="lgBack">← 학번 다시 입력</button>`;
-  else body = `<p class="hint">처음 오셨네요! 본인 확인을 위해 <b>이름</b>을 입력하고, 앞으로 쓸 <b>비밀번호</b>를 정해 주세요. (4자 이상)</p>
-      <input class="inp" id="lgName" placeholder="이름" autocomplete="off">
-      <input class="inp" type="password" id="lgNew1" placeholder="새 비밀번호" autocomplete="new-password">
-      <input class="inp" type="password" id="lgNew2" placeholder="새 비밀번호 한 번 더" autocomplete="new-password">
-      ${L.err ? `<p class="err">${esc(L.err)}</p>` : ''}<button class="btn pri full" data-act="lgSet">비밀번호 정하고 들어가기</button>
       <button class="link" data-act="lgBack">← 학번 다시 입력</button>`;
   return `<div class="landing"><div class="card lcard"><div class="logo blue">🎒</div><h1>내 생활기록부</h1><p class="sub">${esc(dispTitle())}</p>
     <div class="form">${body}</div><button class="link muted" data-act="logout">처음 화면으로</button></div></div>`;
@@ -941,6 +1261,7 @@ function studentPageHTML(){
     ${ui.preview ? '' : '<button class="btn sm" data-act="stuOut">로그아웃</button>'}</div></header>
   <main class="wrap stu">
     <div class="notice">👀 이 화면은 <b>보기 전용</b>이에요. 고치고 싶거나 더 넣고 싶은 내용이 있으면 활동 옆 ‘의견 남기기’를 눌러 선생님께 알려 주세요.</div>
+    ${studentSurveysHTML(st)}
     ${cards}
     <div class="card pad" id="cmtForm"><h3>✉️ 선생님께 의견 남기기</h3>
       <p class="hint">어떤 활동에 대한 의견인지 고르고, 추가했으면 하는 활동이나 고쳤으면 하는 부분을 구체적으로 적어 주세요.</p>
@@ -950,6 +1271,24 @@ function studentPageHTML(){
       <h4 class="mt">내가 남긴 의견</h4>${myList}
     </div>
   </main>`;
+}
+
+/** 학생 화면: 지금 열린 수요조사 입력 칸 */
+function studentSurveysHTML(st){
+  const list = S.activities.filter(a => a.survey && a.survey.open && isMember(a, st));
+  if (!list.length) return '';
+  return `<h3 class="mt" style="margin-top:4px">📝 지금 받고 있는 수요조사</h3>` + list.map(a => {
+    const sv = a.survey, r = a.responses[st.id], key = st.id + '|' + a.id;
+    if (!ui.sv[key]) ui.sv[key] = r ? r.entries.map(e => sv.fields.map((_, j) => e[j] || '')) : [sv.fields.map(() => '')];
+    const ents = ui.sv[key];
+    return `<div class="card pad survey"><div class="slot-h">${areaTag(a)}<h3>${esc(a.name)}</h3>${sv.due ? `<span class="tools pill">⏰ ${esc(sv.due)}</span>` : ''}</div>
+      <p class="hint" style="white-space:pre-wrap;margin-top:6px">${esc(sv.guide)}</p>
+      ${ents.map((e, i) => `<div class="entry"><div class="entry-h"><span>활동 ${i + 1}</span>${ents.length > 1 ? `<button class="btn xs ghost danger" data-act="svDel" data-a="${a.id}" data-e="${i}">빼기</button>` : ''}</div>
+        ${sv.fields.map((f, j) => `<label>${esc(f)}</label><textarea class="ta small auto" data-sv="${a.id}" data-e="${i}" data-f="${j}">${esc(e[j] || '')}</textarea>`).join('')}</div>`).join('')}
+      <div class="row-r" style="margin-top:12px">${ents.length < sv.maxEntries ? `<button class="btn sm" data-act="svAdd" data-a="${a.id}">+ 활동 더 적기</button>` : ''}<span class="grow"></span>
+        <span class="small ${r ? '' : 'faint'}">${r ? `✓ ${fmtTime(r.time)} 제출함 · 마감 전까지 고칠 수 있어요` : '아직 제출하지 않았어요'}</span>
+        <button class="btn pri" data-act="svSubmit" data-a="${a.id}" ${ui.preview ? 'disabled title="미리보기에서는 제출할 수 없어요"' : ''}>${r ? '고쳐서 다시 제출' : '제출하기'}</button></div></div>`;
+  }).join('');
 }
 
 /* ---------- 모달 / 토스트 / 복사 / 파일 ---------- */
@@ -996,34 +1335,62 @@ function applySearch(){
 }
 function enterTeacher(){ ui.mode = 'teacher'; ui.landing = 'choose'; ui.err = ''; setTeacherSession(true); lastActive = Date.now(); render(false); }
 function resetLogin(){ ui.login = { step:'id', no:'', err:'' }; }
+/** 온라인: 선생님 로그인 성공 → 서버 데이터 받기 */
+function startSession(r){ ui.token = r.token; ss('sgb-token', r.token); S = normalize(JSON.parse(r.data)); PUB.hasTeacher = true; }
+/** 온라인: 학생용 데이터(본인 것만) 적용 */
+function applyStuView(r){ S = normalize(JSON.parse(r.view)); ui.me = S.students[0] ? S.students[0].id : null; }
+/** 온라인: 학생 요청 결과 처리 */
+function stuResult(r){
+  if (r.err === 'AUTH'){ toast('로그인 시간이 지났어요. 다시 로그인해 주세요'); A.stuOut(); return false; }
+  if (!r.ok){ toast(r.err || '잠시 후 다시 해 주세요'); return false; }
+  applyStuView(r); return true;
+}
+const lockMsg = () => { const w = Math.ceil((ui.tLockUntil - Date.now()) / 1000); return w > 0 ? `잘못 입력한 횟수가 많아요. ${w}초 뒤에 다시 시도해 주세요.` : ''; };
 
 /* ---------- 동작 ---------- */
 const A = {
   go: b => { ui.view = b.dataset.view; render(false); },
-  teacher: () => { ui.err = ''; ui.landing = S.settings.teacherPw ? 'login' : 'setup'; render(); },
-  teacherIn: () => {
-    const wait = Math.ceil((ui.tLockUntil - Date.now()) / 1000);
-    if (wait > 0){ ui.err = `잘못 입력한 횟수가 많아요. ${wait}초 뒤에 다시 시도해 주세요.`; return render(); }
+  teacher: () => { ui.err = ''; ui.landing = (ONLINE ? PUB.hasTeacher : S.settings.teacherPw) ? 'login' : 'setup'; render(); },
+  retry: () => { PUB.fail = false; render(); boot(); },
+  teacherIn: async () => {
+    if (lockMsg()){ ui.err = lockMsg(); return render(); }
+    if (ONLINE){
+      const r = await call('teacherLogin', $('#tpwIn').value);
+      if (!r.ok){ ui.err = r.err; return render(); }
+      startSession(r); enterTeacher(); return;
+    }
     if ($('#tpwIn').value === S.settings.teacherPw){ ui.tFails = 0; enterTeacher(); return; }
     ui.tFails++;
     if (ui.tFails >= MAX_FAILS){ ui.tFails = 0; ui.tLockUntil = Date.now() + 60000; ui.err = `${MAX_FAILS}번 틀려서 1분 동안 잠겼어요.`; }
     else ui.err = `비밀번호가 맞지 않아요. (${MAX_FAILS - ui.tFails}번 남음)`;
     render();
   },
-  tSetup: () => {
+  tSetup: async () => {
     const p1 = $('#tpwNew1').value, p2 = $('#tpwNew2').value;
     if (p1.length < 4){ ui.err = '비밀번호는 4자 이상으로 정해 주세요.'; return render(); }
     if (p1 !== p2){ ui.err = '두 비밀번호가 서로 달라요.'; return render(); }
+    if (ONLINE){
+      const d = blankData(); d.settings.recovery = genRecovery();
+      const r = await call('teacherSetup', p1, JSON.stringify(d));
+      if (!r.ok){ ui.err = r.err; return render(); }
+      startSession(r); ui.err = ''; ui.landing = 'showRecovery'; return render();
+    }
     S.settings.teacherPw = p1; if (!S.settings.recovery) S.settings.recovery = genRecovery(); writeNow();
     ui.err = ''; ui.landing = 'showRecovery'; render();
   },
   copyRec: () => copyText(S.settings.recovery, '복구 코드를 복사했어요'),
   startTeacher: () => enterTeacher(),
   toRecover: () => { ui.err = ''; ui.landing = 'recover'; render(); },
-  tRecover: () => {
-    const wait = Math.ceil((ui.tLockUntil - Date.now()) / 1000);
-    if (wait > 0){ ui.err = `잘못 입력한 횟수가 많아요. ${wait}초 뒤에 다시 시도해 주세요.`; return render(); }
+  tRecover: async () => {
+    if (lockMsg()){ ui.err = lockMsg(); return render(); }
     const p1 = $('#tpwNew1').value, p2 = $('#tpwNew2').value;
+    if (ONLINE){
+      if (p1.length < 4){ ui.err = '비밀번호는 4자 이상으로 정해 주세요.'; return render(); }
+      if (p1 !== p2){ ui.err = '두 비밀번호가 서로 달라요.'; return render(); }
+      const r = await call('teacherRecover', $('#recIn').value, p1);
+      if (!r.ok){ ui.err = r.err; return render(); }
+      startSession(r); enterTeacher(); toast('새 비밀번호로 바꿨어요'); return;
+    }
     if (normCode($('#recIn').value) !== normCode(S.settings.recovery)){
       ui.tFails++; if (ui.tFails >= MAX_FAILS){ ui.tFails = 0; ui.tLockUntil = Date.now() + 60000; }
       ui.err = '복구 코드가 맞지 않아요.'; return render(); }
@@ -1033,7 +1400,13 @@ const A = {
   },
   cancelPw: () => { ui.landing = 'choose'; ui.err = ''; render(); },
   student: () => { ui.mode = 'student'; ui.me = null; ui.preview = false; resetLogin(); render(false); },
-  logout: () => { ui.mode = 'landing'; ui.me = null; ui.preview = false; ui.landing = 'choose'; ui.err = ''; closeModal(); setTeacherSession(false); render(false); },
+  logout: () => {
+    if (ONLINE){
+      // 아직 서버에 안 보낸 내용이 있으면 마지막으로 보내고 나가기
+      if (ui.token && (saveTimer || syncing || dirty)){ clearTimeout(saveTimer); saveTimer = null; gs('teacherSave', ui.token, JSON.stringify(S)).catch(() => {}); }
+      ui.token = ui.stuToken = null; dirty = false; ss('sgb-token', null); ss('sgb-stoken', null); ui.sv = {}; S = blankData();
+    }
+    ui.mode = 'landing'; ui.me = null; ui.preview = false; ui.landing = 'choose'; ui.err = ''; closeModal(); setTeacherSession(false); render(false); },
   preview: () => {
     let id = ui.cur;
     if (ui.view === 'write' && ui.writeMode === 'activity'){ const a = actOf(ui.curAct); if (a && a.members.length && !(id && a.members.includes(id))) id = membersOf(a)[0]?.id; }
@@ -1042,7 +1415,15 @@ const A = {
     ui.mode = 'student'; ui.me = id; ui.preview = true; render(false);
   },
   backTeacher: () => { ui.mode = 'teacher'; ui.me = null; ui.preview = false; render(false); },
-  stuOut: () => { ui.me = null; resetLogin(); render(false); },
+  stuOut: () => { ui.me = null; ui.sv = {}; resetLogin();
+    if (ONLINE){ ui.stuToken = null; ss('sgb-stoken', null); S = blankData(); }
+    render(false); },
+  sync: async () => { clearTimeout(saveTimer); saveTimer = null; await pushServer(); await pullServer(true); },
+  relogin: async () => {
+    const r = await call('teacherLogin', $('#reIn').value);
+    if (!r.ok){ $('#reErr').textContent = r.err; return; }
+    ui.token = r.token; ss('sgb-token', r.token); closeModal(); dirty = false; await pushServer(); toast('다시 연결했어요 ✓');
+  },
 
   /* 작성 */
   wmode: b => { ui.writeMode = b.dataset.m; render(false); },
@@ -1072,7 +1453,9 @@ const A = {
     if (!d.name.trim()){ toast('활동 이름을 입력해 주세요'); return $('#dName').focus(); }
     if (d.area === 'subject' && !subj(d.subjectId)) return toast('과목을 선택하거나 추가해 주세요');
     const fields = { name:d.name.trim(), area:d.area, subjectId:d.area === 'subject' ? d.subjectId : '', period:d.period.trim(), memo:d.memo.trim(),
-      target:Math.max(0, parseInt(d.target, 10) || 0), members:S.students.filter(s => d.members.has(s.id)).map(s => s.id) };
+      target:Math.max(0, parseInt(d.target, 10) || 0), members:S.students.filter(s => d.members.has(s.id)).map(s => s.id),
+      survey:d.svOn ? normSurvey({ open:d.svOpen, guide:d.svGuide.trim() || DEFAULT_GUIDE[d.area] || DEFAULT_GUIDE.default,
+        fields:d.svFields.split('\n').map(x => x.trim()).filter(Boolean), due:d.svDue.trim(), maxEntries:d.svMax }, d.area) : null };
     let a = d.id ? actOf(d.id) : null;
     if (a) Object.assign(a, fields);
     else { a = newActivity(fields); S.activities.push(a); }
@@ -1098,6 +1481,62 @@ const A = {
       rows.push([st.no, st.name, slotName(k), slotActs(st, k).map(a => a.name).join(', '), t, bytes(t), S.settings.limits[slotArea(k)]]); }));
     downloadCSV(`${S.curYear}학년도_영역별합계_${stamp()}.csv`, rows); },
 
+  /* 수요조사 (선생님) */
+  svNew: () => openSvNew(),
+  svNewApply: () => { const a = actOf($('#svNewSel').value); if (!a) return; A.svCreate({ dataset:{ id:a.id } }); },
+  svCreate: b => { const a = actOf(b.dataset.id); if (!a) return;
+    a.survey = defaultSurvey(a.area); save(); openActModal(a); render(); toast('수요조사를 만들었어요. 질문을 확인하고 저장해 주세요'); },
+  svToggle: b => { const a = actOf(b.dataset.id); if (!a || !a.survey) return;
+    a.survey.open = !a.survey.open; save(); render(); toast(a.survey.open ? '수요조사를 다시 열었어요' : '수요조사를 마감했어요'); },
+  svImport: b => { const a = actOf(b.dataset.id); if (a && a.survey) openImport(a); },
+  svImportApply: () => {
+    const r = analyzeImport(); if (r.err) return toast(r.err);
+    if (!r.recs.length) return toast('연결된 학생이 없어요');
+    const a = r.a, F = a.survey.fields.length, add = $('#impAdd') ? $('#impAdd').checked : false;
+    let nNew = 0, nSame = 0, nAdd = 0;
+    r.matched.forEach(st => {
+      const entries = r.recs.filter(x => x.st === st).map(x => Array.from({ length:F }, (_, j) =>
+        r.cols.filter(c => r.map[c.i] === j).map(c => (x.vals[c.i] || '').trim()).filter(Boolean).join(' '))).filter(e => e.some(Boolean));
+      if (!entries.length) return;
+      if (add && !isMember(a, st)){ a.members.push(st.id); nAdd++; }
+      const prev = a.responses[st.id];
+      if (prev && JSON.stringify(prev.entries) === JSON.stringify(entries)){ nSame++; return; }
+      a.responses[st.id] = { entries, time:Date.now(), src:'import', reflected:prev ? prev.reflected : 0 }; nNew++;
+    });
+    save(); closeModal(); render();
+    toast(`응답 ${nNew}명 가져왔어요${nSame ? ` · ${nSame}명은 바뀐 내용 없음` : ''}${nAdd ? ` · 참여 학생 ${nAdd}명 추가` : ''}`);
+  },
+  svCsv: b => { const a = actOf(b.dataset.id); if (!a || !a.survey) return; const F = a.survey.fields;
+    const rows = [['학번', '이름', '활동 번호', ...F, '제출 시각', '방식', '상태']];
+    S.students.filter(st => isMember(a, st) || a.responses[st.id]).forEach(st => { const r = a.responses[st.id];
+      if (!r) return rows.push([st.no, st.name, '', ...F.map(() => ''), '', '', RESP_LABEL.none]);
+      r.entries.forEach((e, i) => rows.push([st.no, st.name, i + 1, ...F.map((_, j) => e[j] || ''), fmtTime(r.time), r.src === 'import' ? '붙여넣기' : '학생 제출', RESP_LABEL[respState(a, st)]])); });
+    downloadCSV(`${S.curYear}학년도_${safeName(a.name)}_수요조사_${stamp()}.csv`, rows); },
+  respInsert: b => { const a = actOf(b.dataset.a), st = stu(b.dataset.st), r = a && st && a.responses[st.id]; if (!r) return;
+    const add = respDraft(r), cur = txt(a, st).trim(); if (!add) return toast('넣을 내용이 없어요');
+    a.texts[st.id] = cur ? cur + ' ' + add : add; r.reflected = Date.now(); save(); render();
+    toast(cur ? '기존 기록 뒤에 붙였어요 — 생기부 문장으로 다듬어 주세요 ✏️' : '기록 칸에 넣었어요 — 생기부 문장으로 다듬어 주세요 ✏️'); },
+  respDone: b => { const a = actOf(b.dataset.a), st = stu(b.dataset.st), r = a && st && a.responses[st.id]; if (!r) return;
+    r.reflected = respState(a, st) === 'done' ? 0 : Date.now(); save(); render(); },
+
+  /* 수요조사 (학생) */
+  svAdd: b => { const a = actOf(b.dataset.a), k = ui.me + '|' + a.id; ui.sv[k].push(a.survey.fields.map(() => '')); render(); },
+  svDel: b => { const a = actOf(b.dataset.a), k = ui.me + '|' + a.id; ui.sv[k].splice(Number(b.dataset.e), 1); render(); },
+  svSubmit: async b => {
+    if (ui.preview) return toast('미리보기에서는 제출할 수 없어요');
+    const a = actOf(b.dataset.a), st = stu(ui.me); if (!a || !st || !a.survey || !a.survey.open) return toast('마감된 수요조사예요');
+    const entries = (ui.sv[st.id + '|' + a.id] || []).map(e => e.map(v => String(v || '').trim())).filter(e => e.some(Boolean));
+    if (!entries.length) return toast('내용을 적어 주세요');
+    if (ONLINE){
+      const r = await call('studentSubmit', ui.stuToken, a.id, JSON.stringify(entries));
+      if (!stuResult(r)) return;
+      delete ui.sv[st.id + '|' + a.id]; render(); toast('제출했어요! 마감 전까지 고칠 수 있어요 📝'); return;
+    }
+    const prev = a.responses[st.id];
+    a.responses[st.id] = { entries, time:Date.now(), src:'app', reflected:prev ? prev.reflected : 0 };
+    delete ui.sv[st.id + '|' + a.id]; writeNow(); render(); toast('제출했어요! 마감 전까지 고칠 수 있어요 📝');
+  },
+
   /* 학년도 */
   newYear: () => openYearModal(),
   openYear: b => switchYear(b.dataset.y),
@@ -1112,7 +1551,7 @@ const A = {
       if (mode === 'promote'){ const m = no.match(/^(\d)(\d+)$/); if (m){ const g = Number(m[1]); if (g >= 3) return; no = (g + 1) + m[2]; } }
       students.push(newStudent(no, s.name));
     });
-    const acts = src && $('#nyActs').checked ? src.activities.map(a => newActivity({ name:a.name, area:a.area, subjectId:a.subjectId, memo:a.memo, target:a.target })) : [];
+    const acts = src && $('#nyActs').checked ? src.activities.map(a => newActivity({ name:a.name, area:a.area, subjectId:a.subjectId, memo:a.memo, target:a.target, survey:a.survey ? { ...a.survey, fields:[...a.survey.fields], open:false } : null })) : [];
     S.years[y] = { students, activities:acts };
     closeModal(); switchYear(y, `${y}학년도를 만들었어요 (학생 ${students.length}명 · 활동 ${acts.length}개)`);
   },
@@ -1150,6 +1589,17 @@ const A = {
     removeStudentEverywhere(s.id); S.students = S.students.filter(x => x !== s); if (ui.cur === s.id) ui.cur = null; save(); render(); },
   sortSt: () => { S.students.sort((a, b) => a.no.localeCompare(b.no, 'ko', { numeric:true })); save(); render(); toast('학번순으로 정렬했어요'); },
   bulk: () => openBulk(),
+  toggleCodes: () => { ui.showCodes = !ui.showCodes; render(); },
+  reissue: async b => { const s = stu(b.dataset.id); if (!s) return;
+    if (s.pw && !await ask(`${s.no} ${s.name} 학생의 로그인 코드를 새로 발급할까요?\n예전 ${s.pwBy === 'student' ? '비밀번호' : '코드'}로는 더 이상 들어올 수 없어요.`, '새로 발급')) return;
+    s.pw = genCode(); s.pwBy = 'teacher'; save(); render(); toast(`새 코드: ${s.pw} — 학생에게 알려 주세요`); },
+  issueAll: () => { let n = 0; S.students.forEach(s => { if (!s.pw){ s.pw = genCode(); s.pwBy = 'teacher'; n++; } }); save(); render(); toast(`${n}명에게 로그인 코드를 발급했어요`); },
+  slips: () => openSlips(),
+  slipCopy: () => { const L = S.students.filter(s => s.pw && s.pwBy !== 'student'); if (!L.length) return toast('코드가 있는 학생이 없어요');
+    copyText(['학번\t이름\t로그인 코드', ...L.map(s => `${s.no}\t${s.name}\t${s.pw}`)].join('\n'), '표로 복사했어요. 엑셀에 붙여넣으세요 📋'); },
+  slipSave: () => { const L = S.students.filter(s => s.pw && s.pwBy !== 'student'); if (!L.length) return toast('코드가 있는 학생이 없어요');
+    const url = ($('#slipUrl').value || '').trim();
+    download(`${S.curYear}학년도_로그인코드쪽지_${stamp()}.html`, new Blob([slipsDoc(L, url)], { type:'text/html' }), '쪽지 파일을 저장했어요. 열어서 인쇄하세요 🖨️'); },
   applyBulk: async b => {
     const rows = [];
     $('#bulkTa').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(l => {
@@ -1195,35 +1645,41 @@ const A = {
   /* 학생 */
   lgId: () => {
     const no = $('#lgNo').value.trim(); ui.login.no = no;
-    const st = S.students.find(s => s.no === no);
+    const st = ONLINE ? null : S.students.find(s => s.no === no);
     if (!no) ui.login.err = '학번을 입력해 주세요.';
-    else if (!st) ui.login.err = '명렬표에 없는 학번이에요. 선생님께 확인해 주세요.';
-    else { ui.login.err = ''; ui.login.step = st.pw ? 'pw' : 'set'; }
+    else if (!ONLINE && !st) ui.login.err = '명렬표에 없는 학번이에요. 선생님께 확인해 주세요.';
+    else if (!ONLINE && !st.pw) ui.login.err = '아직 로그인 코드가 발급되지 않았어요. 선생님께 받아 주세요.';
+    else { ui.login.err = ''; ui.login.step = 'pw'; }
     render();
   },
-  lgPw: () => {
+  lgPw: async () => {
+    const v = $('#lgPw').value;
+    if (!v.trim()){ ui.login.err = '로그인 코드를 입력해 주세요.'; return render(); }
+    if (ONLINE){
+      const r = await call('studentLogin', ui.login.no, v);
+      if (!r.ok){ ui.login.err = r.err; return render(); }
+      ui.stuToken = r.token; ss('sgb-stoken', r.token); applyStuView(r); resetLogin(); render(false); return;
+    }
     const st = S.students.find(s => s.no === ui.login.no);
-    if (st && $('#lgPw').value === st.pw){ ui.me = st.id; resetLogin(); render(false); }
-    else { ui.login.err = '비밀번호가 맞지 않아요. 잊어버렸다면 선생님께 초기화를 부탁하세요.'; render(); }
-  },
-  lgSet: () => {
-    const st = S.students.find(s => s.no === ui.login.no); if (!st) return;
-    const nm = $('#lgName').value.trim(), p1 = $('#lgNew1').value, p2 = $('#lgNew2').value;
-    if (nm.replace(/\s/g, '') !== st.name.replace(/\s|\(예시\)/g, '')) ui.login.err = '이름이 명렬표와 달라요. 다시 확인해 주세요.';
-    else if (p1.length < 4) ui.login.err = '비밀번호는 4자 이상으로 정해 주세요.';
-    else if (p1 !== p2) ui.login.err = '두 비밀번호가 서로 달라요.';
-    else { st.pw = p1; writeNow(); ui.me = st.id; resetLogin(); render(false); toast('비밀번호를 설정했어요! 잊지 마세요 🔑'); return; }
-    render();
+    const ok = st && st.pw && (st.pwBy === 'student' ? v === st.pw : normCode(v) === normCode(st.pw));
+    if (ok){ ui.me = st.id; st.prevLogin = st.lastLogin; st.lastLogin = Date.now(); st.loginCount++; writeNow(); resetLogin(); render(false); }
+    else { ui.login.err = '로그인 코드가 맞지 않아요. 잊어버렸다면 선생님께 다시 받아 주세요.'; render(); }
   },
   lgBack: () => { ui.login.step = 'id'; ui.login.err = ''; render(); },
   cmtOn: b => { $('#cmtSec').value = b.dataset.k; $('#cmtForm').scrollIntoView({ behavior:'smooth', block:'start' }); setTimeout(() => $('#cmtText').focus({ preventScroll:true }), 350); },
-  sendCmt: () => {
+  sendCmt: async () => {
     const st = stu(ui.me); const t = $('#cmtText').value.trim();
     if (!t) return toast('내용을 입력해 주세요');
+    if (ONLINE && !ui.preview){
+      if (!stuResult(await call('studentComment', ui.stuToken, $('#cmtSec').value, t))) return;
+      render(); toast('선생님께 전달했어요! ✉️'); return;
+    }
     st.comments.push({ id:uid(), sec:$('#cmtSec').value, text:t, time:Date.now(), reply:'', replyTime:0, done:false });
     writeNow(); render(); toast('선생님께 전달했어요! ✉️');
   },
-  delCmt: async b => { const st = stu(ui.me); if (!await ask('이 의견을 삭제할까요?', '삭제')) return; st.comments = st.comments.filter(c => c.id !== b.dataset.id); writeNow(); render(); },
+  delCmt: async b => { const st = stu(ui.me); if (!await ask('이 의견을 삭제할까요?', '삭제')) return;
+    if (ONLINE && !ui.preview){ if (stuResult(await call('studentDeleteComment', ui.stuToken, b.dataset.id))) render(); return; }
+    st.comments = st.comments.filter(c => c.id !== b.dataset.id); writeNow(); render(); },
 };
 
 /* ---------- 이벤트 ---------- */
@@ -1244,6 +1700,9 @@ document.addEventListener('input', e => {
   }
   else if (t.matches('[data-search]')){ ui.search = t.value; applySearch(); }
   else if (t.id === 'dSearch'){ ui.draft.q = t.value; applyMemSearch(); }
+  else if (t.id === 'impTa'){ ui.imp.raw = t.value; renderImpPrev(); }
+  else if (t.dataset.sv){ const k = ui.me + '|' + t.dataset.sv; if (ui.sv[k] && ui.sv[k][t.dataset.e]) ui.sv[k][t.dataset.e][t.dataset.f] = t.value; autosize(t); }
+  else if (t.id === 'slipUrl'){ S.settings.siteUrl = t.value.trim(); save(); }
   else if (t.dataset.field){ const s = stu(t.dataset.id); if (s){ s[t.dataset.field] = t.value; save(); } }
   else if (t.dataset.subj){ const s = subj(t.dataset.subj); if (s){ s.name = t.value; save(); } }
   else if (t.dataset.limit){ const k = t.dataset.limit; S.settings.limits[k] = Math.max(0, parseInt(t.value, 10) || 0);
@@ -1254,6 +1713,8 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.mem){ const lab = t.closest('.mem'); if (t.checked) ui.draft.members.add(t.dataset.mem); else ui.draft.members.delete(t.dataset.mem); lab.classList.toggle('on', t.checked); updCount(); }
+  else if (t.dataset.impmap !== undefined){ ui.imp.map[t.dataset.impmap] = Number(t.value); }
+  else if (t.id === 'impAdd'){ ui.imp.add = t.checked; }
   else if (t.matches('[data-year]')){
     if (t.value === '__new'){ t.value = S.curYear; openYearModal(); }
     else switchYear(t.value);
@@ -1267,30 +1728,54 @@ document.addEventListener('change', e => {
       catch(err){ return toast('올바른 백업 파일이 아니에요'); }
       const info = d.years ? `${Object.keys(d.years).sort().join(', ')}학년도` : `학생 ${d.students.length}명`;
       if (!await ask(`백업 파일을 불러올까요? (${info})\n지금 데이터는 백업 파일 내용으로 바뀌어요.`, '불러오기')) return;
-      S = normalize(d); ui.cur = ui.curAct = null; writeNow(); render(); toast('백업을 불러왔어요');
+      const keep = { teacherPw:S.settings.teacherPw, recovery:S.settings.recovery }; // 지금 비밀번호·복구 코드는 그대로
+      S = normalize(d); if (keep.teacherPw) Object.assign(S.settings, keep);
+      ui.cur = ui.curAct = null; writeNow(); render(); toast('백업을 불러왔어요');
     };
     r.readAsText(t.files[0]); t.value = '';
   }
 });
-document.addEventListener('focusin', e => { if (e.target.matches('[data-field="pw"]')) e.target.type = 'text'; });
-document.addEventListener('focusout', e => { if (e.target.matches('[data-field="pw"]')) e.target.type = 'password'; });
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's'){ e.preventDefault(); writeNow(); toast('저장했어요 ✓'); return; }
   if (e.key === 'Escape' && ask._done) return ask._done(false);
   if (e.key === 'Escape' && $('#modal').innerHTML) return closeModal();
   if (e.key !== 'Enter' || e.isComposing) return;
-  const map = { tpwIn:'teacherIn', tpwNew2:ui.landing === 'recover' ? 'tRecover' : 'tSetup', lgNo:'lgId', lgPw:'lgPw', lgNew2:'lgSet', newSub:'addSub', tpw2:'setTpw', dNewSubj:'dAddSubj', dName:'saveAct' };
+  const map = { tpwIn:'teacherIn', tpwNew2:ui.landing === 'recover' ? 'tRecover' : 'tSetup', lgNo:'lgId', lgPw:'lgPw', reIn:'relogin', newSub:'addSub', tpw2:'setTpw', dNewSubj:'dAddSubj', dName:'saveAct' };
   const act = map[e.target.id]; if (act){ e.preventDefault(); A[act]($(`[data-act="${act}"]`) || e.target, e); }
 });
 // 다른 탭에서 바뀐 내용 반영 (예: 같은 PC에서 학생 화면 탭과 선생님 탭을 함께 열었을 때)
 window.addEventListener('storage', e => {
-  if (e.key !== LS_KEY || !e.newValue) return;
+  if (ONLINE || e.key !== LS_KEY || !e.newValue) return;
   try{ S = normalize(JSON.parse(e.newValue)); }catch(_){ return; }
   const a = document.activeElement;
   if (!$('#modal').innerHTML && !(a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT'))) render();
 });
 
-render(false);
+/* ---------- 시작 ---------- */
+async function boot(){
+  render(false);
+  if (!ONLINE) return;
+  if (!GAS && !API_OK){ PUB.fail = 'config'; return render(false); }
+  try{
+    const info = await gs('getPublic');
+    if (!info || info.err) throw new Error();
+    PUB = { ...PUB, ...info, ready:true, fail:false };
+    if (!GAS) PUB.url = location.href.split(/[?#]/)[0];  // 코드 쪽지에 인쇄할 주소
+    S = blankData();
+    const tk = ss('sgb-token'), sk = ss('sgb-stoken');
+    if (tk){ // 새로고침해도 선생님 로그인 유지
+      const r = await gs('teacherLoad', tk);
+      if (r && r.ok){ ui.token = tk; S = normalize(JSON.parse(r.data)); ui.mode = 'teacher'; } else ss('sgb-token', null);
+    } else if (sk){ // 학생도 새로고침해도 유지
+      const r = await gs('studentView', sk);
+      if (r && r.ok){ ui.stuToken = sk; ui.mode = 'student'; applyStuView(r); } else ss('sgb-stoken', null);
+    }
+  }catch(e){ PUB.fail = true; }
+  render(false);
+}
+// 선생님 화면: 1분마다 학생 응답·의견 새로 불러오기
+setInterval(() => { if (ONLINE && ui.mode === 'teacher' && !document.hidden) pullServer(false); }, 60000);
+boot();
 </script>
 </body>
 </html>
